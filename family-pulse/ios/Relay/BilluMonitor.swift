@@ -1,23 +1,77 @@
 import SwiftUI
 import CoreBluetooth
 import CoreLocation
+import Security
+
+// Keep the destination and credential together so a saved key cannot be
+// forwarded to an edited URL. Only nonsecret preferences go in defaults.
+private struct Connection: Codable {
+    let origin: String
+    let key: String
+
+    private static var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: Bundle.main.bundleIdentifier ?? "BilluMonitor",
+         kSecAttrAccount as String: "relay.connection.v1"]
+    }
+
+    static func load() -> Connection? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
+    }
+
+    func store() -> Bool {
+        guard let data = try? JSONEncoder().encode(self) else { return false }
+        let attrs: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        ]
+        let status = SecItemUpdate(Self.query as CFDictionary, attrs as CFDictionary)
+        if status == errSecSuccess { return true }
+        guard status == errSecItemNotFound else { return false }
+        let request = Self.query.merging(attrs) { _, new in new }
+        return SecItemAdd(request as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func remove() -> Bool {
+        let status = SecItemDelete(query as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
+    }
+}
 
 @main
 struct BilluMonitor: App {
+    @Environment(\.scenePhase) private var phase
     @StateObject private var relay = Relay()
     var body: some Scene {
         WindowGroup {
             NavigationStack {
                 Form {
                     Section("Private server") {
-                        TextField("https://your-server", text: $relay.origin)
-                            .keyboardType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
-                        SecureField("Relay key", text: $relay.key)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    }.disabled(relay.heart || relay.position)
+                        if relay.saved {
+                            Text(relay.origin)
+                            Label("Relay key saved on this iPhone", systemImage: "lock.fill")
+                            Button("Forget connection", role: .destructive) { relay.forget() }
+                                .disabled(relay.heart || relay.position)
+                        } else {
+                            TextField("https://your-server", text: $relay.origin)
+                                .keyboardType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
+                            SecureField("Relay key", text: $relay.key)
+                                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            Button("Save connection") { relay.save() }
+                                .disabled(!relay.ready)
+                        }
+                        if !relay.storageError.isEmpty { Text(relay.storageError).foregroundStyle(.red) }
+                    }
+                    Text("When you reopen the app, sharing resumes for switches you leave on. Turn a switch off to stop sharing.").font(.footnote)
                     Section("Heart rate") {
                         Toggle("Share heart rate", isOn: Binding(get: {relay.heart}, set: relay.setHeart))
-                            .disabled(!relay.ready && !relay.heart)
+                            .disabled(!relay.saved && !relay.heart)
                         if relay.heart && relay.device == nil {
                             ForEach(relay.found, id: \.identifier) { item in
                                 Button((item.name ?? "Monitor") + " · " + String(item.identifier.uuidString.prefix(6))) {
@@ -26,22 +80,33 @@ struct BilluMonitor: App {
                             }
                         }
                         Text(relay.hrStatus)
+                        if relay.heart {
+                            Button("Choose another monitor") { relay.chooseAnother() }
+                        }
                     }
                     Section("Location") {
                         Toggle("Share my location", isOn: Binding(get: {relay.position}, set: relay.setLocation))
-                            .disabled(!relay.ready && !relay.position)
+                            .disabled(!relay.saved && !relay.position)
                         Text(relay.geoStatus)
                         Text("Anyone signed in to this dashboard can see your latest coordinates. Updates may continue with the screen locked and use extra battery. Fixes expire after two minutes.").font(.footnote)
                     }
-                    Text("Keep this app running. The relay key stays in memory. Re-enter it and restart sharing after relaunch.").font(.footnote)
+                    Text("Leave the app in the background. Swiping it away stops uploads until you reopen it.").font(.footnote)
                 }.navigationTitle("billu monitor")
+                .onChange(of: phase, initial: true) { _, newPhase in
+                    if newPhase == .active { relay.restoreOnce() }
+                }
             }
         }
     }
 }
 
 final class Relay: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate, CLLocationManagerDelegate, URLSessionTaskDelegate {
-    @Published var origin = ""
+    private static let defaultOrigin = "https://billu-monitor.onrender.com"
+    @Published var origin = Relay.defaultOrigin
+    @Published private(set) var saved = false
+    @Published private(set) var storageError = ""
+    private let prefs = UserDefaults.standard
+    private var restored = false
     @Published var key = ""
     @Published var heart = false
     @Published var position = false
@@ -68,6 +133,57 @@ final class Relay: NSObject, ObservableObject, CBCentralManagerDelegate, CBPerip
         super.init()
         gps.delegate = self
     }
+    func restoreOnce() {
+        guard !restored else { return }
+        restored = true
+        guard prefs.bool(forKey: "hasConnection") else { return }
+        guard let connection = Connection.load() else {
+            storageError = "Could not read the saved key. Unlock the phone and reopen the app or save again."
+            return
+        }
+        origin = connection.origin
+        key = connection.key
+        guard ready else { return }
+        saved = true
+        if prefs.bool(forKey: "shareHeart") { setHeart(true) }
+        if prefs.bool(forKey: "sharePosition") { setLocation(true) }
+    }
+
+    func save() {
+        guard ready, !saved else { return }
+        guard Connection(origin: origin, key: key).store() else {
+            storageError = "Could not save to Keychain. Unlock the phone and try again."
+            return
+        }
+        prefs.set(false, forKey: "shareHeart")
+        prefs.set(false, forKey: "sharePosition")
+        prefs.set(true, forKey: "hasConnection")
+        saved = true
+        storageError = ""
+    }
+
+    func forget() {
+        guard !heart, !position else { return }
+        guard Connection.remove() else {
+            storageError = "Could not remove the saved key. Try again."
+            return
+        }
+        for name in ["hasConnection", "shareHeart", "sharePosition", "monitorID"] {
+            prefs.removeObject(forKey: name)
+        }
+        saved = false
+        selected = nil
+        key = ""
+        origin = Self.defaultOrigin
+        storageError = ""
+    }
+
+    func chooseAnother() {
+        prefs.removeObject(forKey: "monitorID")
+        setHeart(false)
+        setHeart(true)
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
@@ -86,6 +202,12 @@ final class Relay: NSObject, ObservableObject, CBCentralManagerDelegate, CBPerip
         }.resume()
     }
     func setHeart(_ on: Bool) {
+        guard !on || saved else { return }
+        prefs.set(on, forKey: "shareHeart")
+        if on {
+            selected = prefs.string(forKey: "monitorID").flatMap { UUID(uuidString: $0) }
+            lastHR = .distantPast
+        }
         heart = on
         if !on {
             selected = nil
@@ -105,6 +227,10 @@ final class Relay: NSObject, ObservableObject, CBCentralManagerDelegate, CBPerip
             hrStatus = "Waiting for Bluetooth and permission."
             return
         }
+        if let id = selected, let known = c.retrievePeripherals(withIdentifiers: [id]).first {
+            select(known)
+            return
+        }
         hrStatus = "Choose your WHOOP below. Keep it nearby."
         c.scanForPeripherals(withServices: [service])
         for item in c.retrieveConnectedPeripherals(withServices: [service]) { offer(item) }
@@ -117,6 +243,7 @@ final class Relay: NSObject, ObservableObject, CBCentralManagerDelegate, CBPerip
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi RSSI: NSNumber) { offer(peripheral) }
     func select(_ d: CBPeripheral) {
+        prefs.set(d.identifier.uuidString, forKey: "monitorID")
         selected = d.identifier
         device = d
         central?.stopScan()
@@ -177,6 +304,8 @@ final class Relay: NSObject, ObservableObject, CBCentralManagerDelegate, CBPerip
     }
     func millis(_ date: Date) -> Int { Int(date.timeIntervalSince1970 * 1000) }
     func setLocation(_ on: Bool) {
+        guard !on || saved else { return }
+        prefs.set(on, forKey: "sharePosition")
         generation += 1
         let version = generation
         position = on
