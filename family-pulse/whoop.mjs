@@ -1,7 +1,7 @@
 const {
   WHOOP_CLIENT_ID: client_id,
   WHOOP_CLIENT_SECRET: client_secret,
-  ORIGIN,
+  ORIGIN = process.env.RENDER_EXTERNAL_URL,
 } = process.env;
 const base = "https://api.prod.whoop.com";
 export function authorize(state) {

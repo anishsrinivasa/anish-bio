@@ -7,13 +7,15 @@ import { summary, authorize, exchange } from "./whoop.mjs";
 process.umask(0o077);
 const {
   VIEW_KEY,
+  PASSCODE,
   OWNER_KEY,
   RELAY_KEY,
-  ORIGIN,
+  ORIGIN = process.env.RENDER_EXTERNAL_URL,
   PORT = 3030,
   HOST = "127.0.0.1",
   DATA = "data",
 } = process.env;
+if (!PASSCODE) throw Error("Set PASSCODE in .env");
 const keys = [VIEW_KEY, OWNER_KEY, RELAY_KEY];
 if (keys.some((k) => !k || k.length < 24) || new Set(keys).size !== 3)
   throw Error("Generate three separate keys with setup.mjs");
@@ -32,6 +34,7 @@ const prune = () =>
   db.prepare("DELETE FROM hr WHERE t<?").run(Date.now() - 86400000);
 prune();
 setInterval(prune, 600000).unref();
+const devices = new Map();
 const sessions = new Map(),
   attempts = new Map();
 const nonce = () => randomBytes(32).toString("hex");
@@ -58,7 +61,7 @@ async function body(req) {
   return JSON.parse(s);
 }
 setInterval(() => {
-  for (const map of [sessions, attempts])
+  for (const map of [sessions, attempts, devices])
     for (const [id, v] of map) if (v.until < Date.now()) map.delete(id);
 }, 60000).unref();
 // Location never enters SQLite. A stop event supersedes in-flight fixes.
@@ -71,7 +74,7 @@ createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+    "default-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
@@ -145,6 +148,19 @@ createServer(async (req, res) => {
         /(?:^|; *)pulse=([a-f0-9]{64})(?:;|$)/,
       )?.[1],
       session = sessions.get(id);
+    const device = req.headers.cookie?.match(
+      /(?:^|; *)billuDevice=([a-f0-9]{64})(?:;|$)/,
+    )?.[1];
+    const paired = devices.get(device)?.until > now;
+    const pairingCookie = (token, ttl) =>
+      cookie(token, ttl).replace(/^pulse=/, "billuDevice=");
+    if (!post && p === "/paired") return send(200, { paired });
+    if (post && p === "/forget") {
+      devices.delete(device);
+      sessions.delete(id);
+      res.setHeader("Set-Cookie", [pairingCookie("", 0), cookie("", 0)]);
+      return send(200);
+    }
     if (post && p === "/login") {
       const ip = req.socket.remoteAddress;
       let a = attempts.get(ip);
@@ -153,16 +169,27 @@ createServer(async (req, res) => {
         attempts.set(ip, a);
       }
       if (a.count >= 12) return send(429);
-      const { key } = await body(req);
+      const { key, pin } = await body(req);
       const owner = equal(key, OWNER_KEY);
-      if (!owner && !equal(key, VIEW_KEY)) {
+      if (
+        typeof pin !== "string" ||
+        !equal(pin, PASSCODE) ||
+        (!owner && !paired && !equal(key, VIEW_KEY))
+      ) {
         a.count++;
         return send(401);
       }
       const sid = nonce(),
-        ttl = owner ? 1800 : 604800;
+        ttl = owner ? 1800 : 43200;
       sessions.set(sid, { owner, until: now + ttl * 1000 });
-      res.setHeader("Set-Cookie", cookie(sid, ttl));
+      const cookies = [cookie(sid, ttl)];
+      if (!owner && !paired) {
+        const token = nonce(),
+          seconds = 90 * 86400;
+        devices.set(token, { until: now + seconds * 1000 });
+        cookies.push(pairingCookie(token, seconds));
+      }
+      res.setHeader("Set-Cookie", cookies);
       return send(200);
     }
     if (!session || session.until < now) return send(401);

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: billu-monitor
+    runtime: docker
+    plan: free
+    branch: family-pulse
+    autoDeployTrigger: off
+    rootDir: family-pulse
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: PASSCODE
+        sync: false
+      - key: VIEW_KEY
+        generateValue: true
+      - key: OWNER_KEY
+        generateValue: true
+      - key: RELAY_KEY
+        generateValue: true

@@ -1,6 +1,31 @@
 const $ = (s) => document.querySelector(s);
 const show = (s, v) => ($(s).textContent = v);
-const demo = location.protocol === "file:";
+const gateway =
+  location.pathname === "/health/" ||
+  location.pathname === "/health/index.html";
+const demo = location.protocol === "file:" || gateway;
+let mapPoint = "";
+function updateMap(f) {
+  const viewport = $("#viewport");
+  const point = f ? [f.lat.toFixed(5), f.lon.toFixed(5)].join(",") : "";
+  if (mapPoint === point) return;
+  mapPoint = point;
+  viewport.hidden = !f;
+  if (!f) {
+    viewport.replaceChildren();
+    $("#map").removeAttribute("href");
+    return;
+  }
+  $("#map").href =
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent(point);
+  const frame = document.createElement("iframe");
+  frame.title = "Google Maps • latest reported position";
+  frame.referrerPolicy = "no-referrer";
+  frame.src = "https://www.google.com/maps?q=" + point + "&z=16&output=embed";
+  viewport.replaceChildren(frame);
+}
+
 let state,
   minutes = 15,
   offset = 0,
@@ -125,14 +150,7 @@ function render() {
   );
   show("#age", valid ? "Updated " + age(now - f.t) : "");
   $("#map").hidden = !valid;
-  if (valid)
-    $("#map").href =
-      "https://maps.apple.com/?ll=" +
-      f.lat +
-      "," +
-      f.lon +
-      "&q=Shared%20location";
-  else $("#map").removeAttribute("href");
+  updateMap(valid ? f : null);
   $("#connect").hidden = !state.owner;
 }
 function summary(v) {
@@ -195,11 +213,27 @@ async function api(path, data) {
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   try {
-    await api("/login", { key: $("#key").value.trim() });
+    const pin = $("#key").value;
+    if (demo) {
+      const digest = Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin)),
+        ),
+        (v) => v.toString(16).padStart(2, "0"),
+      ).join("");
+      if (
+        digest !==
+        "77af778b51abd4a3c51c5ddd97204a9c3ae614ebccb75a606c3b6865aed6744e"
+      )
+        return show("form p[role=alert]", "Incorrect passcode.");
+      $("form").hidden = true;
+      return poll();
+    }
+    await api("/login", { key: $("#device").value.trim(), pin });
     location.reload();
   } catch (r) {
     show(
-      "form p",
+      "form p[role=alert]",
       r.status === 429
         ? "Try again in a minute."
         : "Could not sign in. Check your key and connection.",
@@ -207,6 +241,7 @@ $("form").onsubmit = async (e) => {
   }
 };
 $("#out").onclick = async () => {
+  if (demo) return location.reload();
   document.body.hidden = true;
   try {
     await api("/logout", {});
@@ -246,7 +281,12 @@ async function poll() {
         now,
         rows,
         last: t,
-        location: { lat: 40.758, lon: -73.9855, accuracy: 14, t },
+        location: {
+          lat: 40.758 + 0.0014 * Math.sin(t / 35000),
+          lon: -73.9855 + 0.0014 * Math.cos(t / 35000),
+          accuracy: 14,
+          t,
+        },
       };
       $("#demo").hidden = false;
       summary({
@@ -266,7 +306,7 @@ async function poll() {
     expires = Date.now() + 15000;
     offset = state.now - Date.now();
     $("main").hidden = false;
-    $("#out").hidden = demo;
+    $("#out").hidden = false;
     render();
     if (!demo && Date.now() > nextSync) {
       nextSync = Date.now() + 300000;
@@ -278,10 +318,11 @@ async function poll() {
     online = false;
     if (r.status === 401 || !state) {
       state = null;
+      updateMap(null);
       $("main").hidden = $("#out").hidden = true;
       $("form").hidden = false;
       if (r.status !== 401)
-        show("form p", "Server unavailable. Reload to retry.");
+        show("form p[role=alert]", "Server unavailable. Reload to retry.");
       return;
     }
     render();
@@ -293,4 +334,51 @@ addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
 setInterval(render, 1000);
-poll();
+if (demo) {
+  $("form").hidden = false;
+  $("#gateway").hidden = !gateway;
+  $("form button:not([type])").textContent = "Open preview";
+  if (gateway) {
+    const host = $("#host");
+    host.value = localStorage.getItem("billuHost") || "";
+    $("#go").onclick = () => {
+      try {
+        const u = new URL(host.value.trim());
+        if (
+          u.protocol !== "https:" ||
+          u.username ||
+          u.password ||
+          u.pathname !== "/" ||
+          u.search ||
+          u.hash ||
+          u.origin === location.origin
+        )
+          throw Error();
+        localStorage.setItem("billuHost", u.origin);
+        location.assign(u.origin);
+      } catch {
+        show("form p[role=alert]", "Enter your HTTPS server address without a path.");
+      }
+    };
+    host.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        $("#go").click();
+      }
+    };
+  }
+} else {
+  $("#forget").onclick = async () => {
+    await api("/forget", {});
+    location.reload();
+  };
+  api("/paired")
+    .then(({ paired }) => {
+      $("#pair").hidden = paired;
+      $("#forget").hidden = !paired;
+    })
+    .catch(() => {
+      $("#pair").hidden = false;
+    });
+  poll();
+}

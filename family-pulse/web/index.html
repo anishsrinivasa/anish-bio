@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
     <meta name="referrer" content="no-referrer" />
-    <title>Family Pulse</title>
+    <title>billu monitor</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -20,20 +21,42 @@
             stroke-linejoin="round"
           />
         </svg>
-        Family Pulse
+        billu monitor
       </div>
       <button id="out" hidden>Sign out</button>
     </header>
     <form hidden>
       <small>PRIVATE ACCESS</small>
       <h1>Welcome back</h1>
-      <label for="key">Family access key</label
+      <div id="gateway" hidden>
+        <label for="host">Private monitor address</label>
+        <input
+          type="url"
+          id="host"
+          placeholder="https://your-server.onrender.com"
+          autocomplete="off"
+        />
+        <button type="button" id="go">Open live monitor</button>
+        <p>
+          Enter your family’s server address once on this browser. Only enter a
+          pairing key on your trusted server.
+        </p>
+        <hr />
+        <h2>Sample dashboard</h2>
+        <p>Uses simulated readings and a moving demo pin.</p>
+      </div>
+      <div id="pair" hidden>
+        <label for="device">Pairing key · first visit only</label
+        ><input id="device" type="password" autocomplete="off" />
+      </div>
+      <label for="key">Passcode</label
       ><input
         required
         id="key"
         type="password"
         autocomplete="current-password"
-      /><button>Open dashboard</button>
+      /><button>Open dashboard</button
+      ><button type="button" hidden id="forget">Forget this device</button>
       <p role="alert"></p>
     </form>
     <main hidden>
@@ -79,11 +102,12 @@
             </svg>
             Location
           </h2>
+          <div id="viewport" hidden></div>
           <div id="fix">No recent fix</div>
           <div id="accuracy"></div>
           <p id="age"></p>
           <a hidden id="map" rel="noreferrer" target="_blank"
-            >Open in Apple Maps</a
+            >Open in Google Maps</a
           >
         </section>
       </div>
@@ -93,8 +117,8 @@
       </div>
       <div id="stats"></div>
       <footer>
-        For family check-ins only. A gap means no recent data. This page cannot
-        detect emergencies.
+        Google Maps receives the displayed coordinates. For family check-ins
+        only. A gap means no recent data. This page cannot detect emergencies.
       </footer>
     </main>
     <script src="app.js"></script>

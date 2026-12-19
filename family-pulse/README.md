@@ -1,20 +1,27 @@
-# Family Pulse
+# billu monitor
 
 A single-person, read-only family dashboard and an iPhone relay. Independent of the static site in the parent directory. No personal measurements, secrets or accounts are shipped. This branch is public. Keep the runtime and private files outside the website's document root.
 
+## Quick start
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/anishsrinivasa/anish-bio/tree/family-pulse) using the branch blueprint. Enter PASSCODE privately in Render. The service creates the three random keys. Find them in the service Environment tab. Copy the HTTPS service URL without a trailing slash into the relay and the live address field at https://anish.bio/health/. Always check the destination before entering a key.
+
+The free service is for testing. Cold starts can interrupt uploads. Local SQLite data, including the WHOOP connection, can disappear on sleep, redeploy or restart. For long-term use attach persistent storage and set DATA to its writable mount path, or use the self-hosted instructions below. Keep automatic deployments off unless you trust changes to this branch.
+
 ## Preview and run
 
-Open web/index.html directly from disk for simulated data. Over HTTP the app never falls back to sample data.
+Open web/index.html directly from disk for simulated data. The static /health/ gateway on anish.bio opens your chosen HTTPS monitor or a clearly labeled passcode-gated simulation. The demo prompt is cosmetic. All real data stays behind server authentication.
 
 From this directory with Node 24, no npm dependencies needed:
 
 ```sh
 node --test test.mjs
 node setup.mjs
+# Edit .env and set PASSCODE to your chosen family passcode.
 node --env-file=.env server.mjs
 ```
 
-Open http://localhost:3030 and use VIEW_KEY from .env. The server starts empty. setup.mjs refuses to overwrite existing keys. OWNER_KEY lets you connect WHOOP. RELAY_KEY only writes readings and positions. Give parents only VIEW_KEY through a private channel. The shared viewer key grants access to **both** heart rate and any location you share. Rotate it and restart to revoke all viewer sessions. Viewer cookies last seven days, owner cookies 30 minutes. A restart signs everyone out.
+Open http://localhost:3030 and enter VIEW_KEY from .env plus PASSCODE. The server starts empty. setup.mjs refuses to overwrite existing keys. OWNER_KEY lets you connect WHOOP. RELAY_KEY only writes readings and positions. Give parents VIEW_KEY and the passcode privately. Never share the owner or relay keys. The shared viewer key grants access to **both** heart rate and any location you share. Rotate it and restart to revoke all viewer sessions. Viewer sessions last 12 hours and owner sessions last 30 minutes. A separate HttpOnly pairing cookie lets viewers re-enter just the passcode for up to 90 days. Sign out and select Forget this device to remove pairing. Restarting clears sessions and pairings.
 
 ## Remote access
 
@@ -43,19 +50,19 @@ With Xcode and Homebrew installed on your Mac:
 brew install xcodegen
 cd ios
 xcodegen generate
-open FamilyPulse.xcodeproj
+open BilluMonitor.xcodeproj
 ```
 
-1. Select your signing team and a unique bundle identifier. Build and run on your physical iPhone (iOS 17+). Use the HTTPS origin without a trailing slash and RELAY_KEY. The relay keeps these in memory.
-2. Enable HR Broadcast in WHOOP. Turn on Share heart rate and select your own device. Compare readings with WHOOP. The app accepts standard Bluetooth Heart Rate Service notifications and forwards at most one reading every five seconds.
+1. In Xcode Settings → Accounts add your Apple Account. Connect your unlocked iPhone by cable and trust the Mac. Select the BilluMonitor target → Signing & Capabilities → Automatically manage signing. Select your signing team and a unique bundle identifier. Select the phone as destination. Enable Settings → Privacy & Security → Developer Mode on the phone if prompted, restart and confirm. Run with Command-R. Use the HTTPS origin without a trailing slash and RELAY_KEY. The relay keeps these in memory.
+2. In the WHOOP app look under More → Device Settings → Broadcast Heart Rate and switch it on. Bluetooth heart rate works without a WHOOP developer account. Turn on Share heart rate and select your own device. Compare readings with WHOOP. The app accepts standard Bluetooth Heart Rate Service notifications and forwards at most one reading every five seconds.
 3. Optionally enable Share my location while the app is visible. Allow location while using the app. The background indicator is enabled. The relay forwards new fixes at most once every 15 seconds. This works independently of WHOOP. A precise position is sensitive, and continuous GPS uses battery.
 4. Open the dashboard on a second device. Test with the iPhone locked, then test disconnecting Bluetooth, disabling the network and switching sharing off. iOS may interrupt delivery. After force-quitting or restarting, reopen the relay and start sharing again.
 
-The dashboard polls every five seconds. BPM blanks after 30 seconds without a fresh reading. Location shows coordinates, accuracy and age. Only the latest fix lives in server memory. Turning sharing off sends a clear request. If offline, a fix expires after two minutes. Opening Apple Maps sends that fix to Apple. Existing screenshots or map history cannot be revoked. No emergency detection or alerts.
+The dashboard polls every five seconds. BPM blanks after 30 seconds without a fresh reading. Location shows coordinates, accuracy and age. Only the latest fix lives in server memory. Turning sharing off sends a clear request. If offline, a fix expires after two minutes. Loading the embedded map sends the fix to Google. The pin updates in discrete steps with new positions. Existing screenshots or map history cannot be revoked. No emergency detection or alerts.
 
 ## Optional WHOOP summary
 
-Register an app in the [WHOOP developer dashboard](https://developer-dashboard.whoop.com/) with the exact redirect URI ORIGIN followed by /callback. Enable read:cycles, read:recovery and read:sleep. Set WHOOP_CLIENT_ID and WHOOP_CLIENT_SECRET privately in .env and restart. Sign in with OWNER_KEY, choose Connect WHOOP, approve the offline and read scopes, then sign out. Reconnect if refresh fails. To disconnect, revoke the app at WHOOP, remove its credentials, stop the server and remove the auth row from SQLite or discard the volume if you also want to delete all readings.
+Register an app in the [WHOOP developer dashboard](https://developer-dashboard.whoop.com/) with the exact redirect URI ORIGIN followed by /callback. Enable read:cycles, read:recovery and read:sleep. Set WHOOP_CLIENT_ID and WHOOP_CLIENT_SECRET privately in .env and restart. On an unpaired browser sign in with OWNER_KEY and PASSCODE, choose Connect WHOOP, approve the offline and read scopes, then sign out. Reconnect if refresh fails. To disconnect, revoke the app at WHOOP, remove its credentials, stop the server and remove the auth row from SQLite or discard the volume if you also want to delete all readings.
 
 The summary uses WHOOP v2 and refreshes about every five minutes while viewed. Dates refer to sleep end or record updates. Missing scores stay blank. Live heart rate comes from the phone, independently of OAuth.
 

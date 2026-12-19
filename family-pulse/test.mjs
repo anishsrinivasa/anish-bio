@@ -35,7 +35,15 @@ test("family access, scoped keys, freshness and location revocation", async (t) 
     OWNER_KEY = "o".repeat(32),
     VIEW_KEY = "v".repeat(32);
   const child = spawn(process.execPath, ["server.mjs"], {
-    env: { ORIGIN, DATA, PORT: "3509", RELAY_KEY, OWNER_KEY, VIEW_KEY },
+    env: {
+      PASSCODE: "testpin",
+      ORIGIN,
+      DATA,
+      PORT: "3509",
+      RELAY_KEY,
+      OWNER_KEY,
+      VIEW_KEY,
+    },
     stdio: ["ignore", "pipe", "inherit"],
   });
   t.after(() => {
@@ -67,7 +75,20 @@ test("family access, scoped keys, freshness and location revocation", async (t) 
     ).status,
     403,
   );
-  const login = await request("/login", { key: VIEW_KEY });
+  assert.equal((await request("/login", { key: VIEW_KEY })).status, 401);
+  assert.equal((await request("/login", { pin: "testpin" })).status, 401);
+  const login = await request("/login", { key: VIEW_KEY, pin: "testpin" });
+  const paired = { cookie: login.headers.getSetCookie()[1].split(";")[0] };
+  assert.equal((await request("/login", { pin: "wrong" }, paired)).status, 401);
+  assert.equal(
+    (await request("/login", { pin: "testpin" }, paired)).status,
+    200,
+  );
+  await request("/forget", {}, paired);
+  assert.equal(
+    (await request("/login", { pin: "testpin" }, paired)).status,
+    401,
+  );
   const view = { cookie: login.headers.get("set-cookie").split(";")[0] };
   const pulse = async () =>
     (await request("/api/pulse", undefined, view)).json();

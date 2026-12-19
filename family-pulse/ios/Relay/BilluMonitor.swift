@@ -3,7 +3,7 @@ import CoreBluetooth
 import CoreLocation
 
 @main
-struct FamilyPulse: App {
+struct BilluMonitor: App {
     @StateObject private var relay = Relay()
     var body: some Scene {
         WindowGroup {
@@ -34,7 +34,7 @@ struct FamilyPulse: App {
                         Text("Anyone signed in to this dashboard can see your latest coordinates. Updates may continue with the screen locked and use extra battery. Fixes expire after two minutes.").font(.footnote)
                     }
                     Text("Keep this app running. The relay key stays in memory. Re-enter it and restart sharing after relaunch.").font(.footnote)
-                }.navigationTitle("Family Pulse")
+                }.navigationTitle("billu monitor")
             }
         }
     }
