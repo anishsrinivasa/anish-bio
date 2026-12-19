@@ -59,6 +59,7 @@ function validDevice(token, now) {
   return Number(until) > now && equal(signature, signDevice(until + "." + id));
 }
 const assets = {
+  "/setup": ["index.html", "text/html"],
   "/manage": ["index.html", "text/html"],
   "/join": ["index.html", "text/html"],
   "/": ["index.html", "text/html"],
@@ -90,6 +91,11 @@ let location,
 setInterval(() => {
   if (location && Date.now() - location.t >= 120000) location = undefined;
 }, 1000).unref();
+function issueInvite(now) {
+  const invite = nonce();
+  invites.set(invite, { until: now + 600000 });
+  return ORIGIN + "/join#" + invite;
+}
 function limit(req, now, scope) {
   const ip = scope + req.socket.remoteAddress;
   let a = attempts.get(ip);
@@ -210,6 +216,22 @@ createServer(async (req, res) => {
       res.setHeader("Set-Cookie", [pairingCookie("", 0), cookie("", 0)]);
       return send(200);
     }
+    // Generate the two links without retaining an owner session on this device.
+    if (post && p === "/setup") {
+      const a = limit(req, now, "setup");
+      if (a.count >= 12 || invites.size > 10) return send(429);
+      const { key, pin } = await body(req);
+      if (
+        typeof key !== "string" ||
+        typeof pin !== "string" ||
+        !equal(key, OWNER_KEY) ||
+        !equal(pin, PASSCODE)
+      ) {
+        a.count++;
+        return send(401);
+      }
+      return send(200, { links: [issueInvite(now), issueInvite(now)] });
+    }
     if (post && p === "/login") {
       const a = limit(req, now, "login");
       if (a.count >= 12) return send(429);
@@ -265,9 +287,7 @@ createServer(async (req, res) => {
     if (!session.owner) return send(403);
     if (post && p === "/api/invites") {
       if (invites.size >= 12) return send(429);
-      const invite = nonce();
-      invites.set(invite, { until: now + 600000 });
-      return send(200, { url: ORIGIN + "/join#" + invite });
+      return send(200, { url: issueInvite(now) });
     }
     if (!post && p === "/connect") {
       if (!process.env.WHOOP_CLIENT_SECRET || !process.env.WHOOP_CLIENT_ID)

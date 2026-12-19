@@ -359,7 +359,66 @@ $("#copy").onclick = async () => {
     show("#notice", "Copy the selected link.");
   }
 };
-if (manage) {
+if (location.pathname === "/setup") {
+  $("form").hidden = $("#pair").hidden = $("#setupPin").hidden = false;
+  show("#message", "Set up both parents");
+  show("label[for=device]", "Render OWNER_KEY");
+  show("#unlock", "Create both private links");
+  $("#device").required = $("#password").required = true;
+  $("form").onsubmit = async (e) => {
+    e.preventDefault();
+    $("#unlock").disabled = true;
+    try {
+      const { links } = await api("/setup", {
+        key: $("#device").value.trim(),
+        pin: $("#password").value,
+      });
+      $("form").reset();
+      $("form").hidden = true;
+      $("#ready").hidden = false;
+      links.forEach((url, i) => {
+        const button = document.createElement("button"),
+          input = document.createElement("input");
+        input.readOnly = true;
+        input.setAttribute("aria-label", "Parent " + (i + 1) + " link");
+        input.value = url;
+        button.textContent = "Copy link for parent " + (i + 1);
+        button.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(url);
+            button.textContent = "Copied link " + (i + 1);
+          } catch {
+            input.select();
+            button.textContent = "Copy the selected link";
+          }
+        };
+        $("#links").append(input, button);
+      });
+      const expires = new Date(Date.now() + 600000);
+      show(
+        "#until",
+        "Use before " +
+          expires.toLocaleTimeString() +
+          ". Restarting the server expires unused links.",
+      );
+      setTimeout(() => {
+        $("#links").replaceChildren();
+        show("#until", "Links expired. Reload to create new ones.");
+      }, 600000);
+    } catch (err) {
+      show(
+        "form p[role=alert]",
+        err.status === 429
+          ? "Please wait before creating more links."
+          : err.status === 401
+            ? "Check the owner key and monitor password."
+            : "Could not reach setup. Check the Render deployment.",
+      );
+    } finally {
+      $("#unlock").disabled = false;
+    }
+  };
+} else if (manage) {
   locked();
   $("#pair").hidden = false;
   show("#message", "Manage family access");

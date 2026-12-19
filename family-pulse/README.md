@@ -10,7 +10,7 @@ The free service is for testing. Cold starts can interrupt uploads. Local SQLite
 
 ## Automatic family pairing
 
-Visit https://billu-monitor.onrender.com/manage and enter OWNER_KEY privately, then the family password. Select Create setup link and Copy link for each parent separately. Send each link privately. Have them open it in their regular browser and enter the password. Afterwards bookmark https://anish.bio/health/ in that same browser. A private window or an in-app browser may not retain the pairing.
+For two parents, open https://billu-monitor.onrender.com/setup and enter OWNER_KEY and the monitor password. The server creates both links at once without opening an owner session. For a single link, visit https://billu-monitor.onrender.com/manage and enter OWNER_KEY privately, then the family password. Select Create setup link and Copy link for each parent separately. Send each link privately. Have them open it in their regular browser and enter the password. Afterwards bookmark https://anish.bio/health/ in that same browser. A private window or an in-app browser may not retain the pairing.
 
 Each link is a secret until consumed. It expires after ten minutes or a server restart. Only share with someone who should see all shared readings and location. Rotate VIEW_KEY and restart to revoke all devices if necessary.
 

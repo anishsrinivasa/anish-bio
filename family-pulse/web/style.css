@@ -279,3 +279,17 @@ hr {
     height: 155px;
   }
 }
+
+#ready {
+  max-width: 520px;
+  margin: 7vh auto;
+}
+#ready input {
+  font-size: 14px;
+}
+#ready button {
+  margin-bottom: 12px;
+}
+#ready p {
+  line-height: 1.5;
+}

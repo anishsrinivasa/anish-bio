@@ -61,6 +61,25 @@ test("family access, scoped keys, freshness and location revocation", async (t) 
         ...headers,
       },
     });
+  assert.equal(
+    (await request("/setup", { key: VIEW_KEY, pin: "testpin" })).status,
+    401,
+  );
+  const setup = await request("/setup", { key: OWNER_KEY, pin: "testpin" });
+  assert.equal(setup.headers.get("set-cookie"), null);
+  const { links } = await setup.json();
+  assert.equal(new Set(links).size, 2);
+  for (const link of links) {
+    const invite = new URL(link).hash.slice(1);
+    assert.equal(
+      (await request("/login", { invite, pin: "testpin" })).status,
+      200,
+    );
+    assert.equal(
+      (await request("/login", { invite, pin: "testpin" })).status,
+      401,
+    );
+  }
   const relay = { authorization: "Bearer " + RELAY_KEY };
   assert.equal((await request("/api/pulse")).status, 401);
   assert.equal((await request("/.env")).status, 401);

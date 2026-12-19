@@ -37,10 +37,27 @@
           spellcheck="false"
         />
       </div>
+      <div id="setupPin" hidden>
+        <label for="password">Monitor password</label
+        ><input id="password" type="password" autocomplete="off" />
+      </div>
       <button id="unlock">Unlock</button>
       <button type="button" hidden id="forget">Forget this device</button>
       <p role="alert"></p>
     </form>
+    <section hidden id="ready">
+      <h2>Both setup links are ready</h2>
+      <p>
+        Send one link privately to each parent. Each link works once and grants
+        access to your heart rate, WHOOP summaries and shared location.
+      </p>
+      <div id="links"></div>
+      <p id="until" role="status"></p>
+      <p>
+        Ask them to open their link in their usual browser and enter the monitor
+        password. After that they can use anish.bio/health.
+      </p>
+    </section>
     <main hidden>
       <section id="invites" hidden>
         <h2>Family access</h2>
