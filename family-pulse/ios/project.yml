@@ -1,0 +1,18 @@
+name: FamilyPulse
+targets:
+  FamilyPulse:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Relay]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: bio.anish.FamilyPulse
+      SWIFT_VERSION: "5.0"
+      CODE_SIGN_STYLE: Automatic
+    info:
+      path: Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSBluetoothAlwaysUsageDescription: Receive heart rate from the monitor you select and share it with your family.
+        NSLocationWhenInUseUsageDescription: Share your latest position with family while the switch is on, including when the screen locks.
+        UIBackgroundModes: [bluetooth-central, location]

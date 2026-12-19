@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Family Pulse</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="12" fill="#194b43" />
+          <path
+            d="M5 19h7l4-10 5 18 4-11 2 3h4"
+            stroke="#c4f4bc"
+            stroke-width="2.4"
+            fill="none"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Family Pulse
+      </div>
+      <button id="out" hidden>Sign out</button>
+    </header>
+    <form hidden>
+      <small>PRIVATE ACCESS</small>
+      <h1>Welcome back</h1>
+      <label for="key">Family access key</label
+      ><input
+        required
+        id="key"
+        type="password"
+        autocomplete="current-password"
+      /><button>Open dashboard</button>
+      <p role="alert"></p>
+    </form>
+    <main hidden>
+      <div id="demo" hidden>
+        Preview · All readings and locations are simulated
+      </div>
+      <div class="row">
+        <h1>Anish</h1>
+        <a hidden id="connect" href="/connect">Connect WHOOP</a
+        ><span id="date"></span>
+      </div>
+      <div class="grid">
+        <section class="pulse">
+          <div class="row">
+            <h2><b>♥</b> Heart rate</h2>
+            <span id="status">Waiting</span>
+          </div>
+          <div class="row">
+            <div><strong id="bpm">—</strong> bpm</div>
+            <div id="ranges">
+              <button>5m</button><button class="chosen">15m</button
+              ><button>1h</button>
+            </div>
+          </div>
+          <canvas
+            role="img"
+            aria-label="Recent heart rate in beats per minute"
+          ></canvas>
+          <div class="row"><span id="last"></span><span id="avg"></span></div>
+        </section>
+        <section class="location">
+          <h2>
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M20 10Q20 15 12 22Q4 15 4 10A8 8 0 0 1 20 10Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            Location
+          </h2>
+          <div id="fix">No recent fix</div>
+          <div id="accuracy"></div>
+          <p id="age"></p>
+          <a hidden id="map" rel="noreferrer" target="_blank"
+            >Open in Apple Maps</a
+          >
+        </section>
+      </div>
+      <div class="row">
+        <h2>WHOOP summary</h2>
+        <span id="sync"></span>
+      </div>
+      <div id="stats"></div>
+      <footer>
+        For family check-ins only. A gap means no recent data. This page cannot
+        detect emergencies.
+      </footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

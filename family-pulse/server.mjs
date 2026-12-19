@@ -1,0 +1,211 @@
+import { createServer } from "node:http";
+import { DatabaseSync } from "node:sqlite";
+import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
+import { readFileSync, mkdirSync } from "node:fs";
+import { summary, authorize, exchange } from "./whoop.mjs";
+
+process.umask(0o077);
+const {
+  VIEW_KEY,
+  OWNER_KEY,
+  RELAY_KEY,
+  ORIGIN,
+  PORT = 3030,
+  HOST = "127.0.0.1",
+  DATA = "data",
+} = process.env;
+const keys = [VIEW_KEY, OWNER_KEY, RELAY_KEY];
+if (keys.some((k) => !k || k.length < 24) || new Set(keys).size !== 3)
+  throw Error("Generate three separate keys with setup.mjs");
+const local = ORIGIN === "http://localhost:" + PORT;
+if (
+  !local &&
+  (!ORIGIN?.startsWith("https://") || new URL(ORIGIN).origin !== ORIGIN)
+)
+  throw Error("Set HTTPS ORIGIN without a trailing slash");
+mkdirSync(DATA, { recursive: true });
+const db = new DatabaseSync(DATA + "/pulse.sqlite");
+db.exec(
+  "CREATE TABLE IF NOT EXISTS hr(t INTEGER PRIMARY KEY,bpm INTEGER); CREATE TABLE IF NOT EXISTS auth(id INTEGER PRIMARY KEY,token TEXT)",
+);
+const prune = () =>
+  db.prepare("DELETE FROM hr WHERE t<?").run(Date.now() - 86400000);
+prune();
+setInterval(prune, 600000).unref();
+const sessions = new Map(),
+  attempts = new Map();
+const nonce = () => randomBytes(32).toString("hex");
+const hash = (s) => createHash("sha256").update(String(s)).digest();
+const equal = (s, k) => timingSafeEqual(hash(s), hash(k));
+const assets = {
+  "/": ["index.html", "text/html"],
+  "/app.js": ["app.js", "text/javascript"],
+  "/style.css": ["style.css", "text/css"],
+};
+const cookie = (value, seconds) =>
+  "pulse=" +
+  value +
+  "; HttpOnly; Path=/; SameSite=Lax; Max-Age=" +
+  seconds +
+  (local ? "" : "; Secure");
+async function body(req) {
+  let s = "";
+  req.setEncoding("utf8");
+  for await (const part of req) {
+    s += part;
+    if (s.length > 2048) throw Error();
+  }
+  return JSON.parse(s);
+}
+setInterval(() => {
+  for (const map of [sessions, attempts])
+    for (const [id, v] of map) if (v.until < Date.now()) map.delete(id);
+}, 60000).unref();
+// Location never enters SQLite. A stop event supersedes in-flight fixes.
+let location,
+  latest = 0;
+setInterval(() => {
+  if (location && Date.now() - location.t >= 120000) location = undefined;
+}, 1000).unref();
+createServer(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+  );
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  const send = (status, obj = {}) => {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(obj));
+  };
+  const redirect = (url) => {
+    res.writeHead(303, { Location: url });
+    res.end();
+  };
+  try {
+    const { pathname: p, searchParams: q } = new URL(req.url, ORIGIN);
+    const now = Date.now(),
+      post = req.method === "POST";
+    if (req.method === "GET" && Object.hasOwn(assets, p)) {
+      const [file, type] = assets[p];
+      res.setHeader("Content-Type", type + "; charset=utf-8");
+      return res.end(readFileSync("web/" + file));
+    }
+    if (!post && req.method !== "GET") return send(405);
+    if (
+      post &&
+      req.headers["content-type"]?.split(";")[0] !== "application/json"
+    )
+      return send(415);
+    if (post && p === "/api/location") {
+      if (!equal(req.headers.authorization, "Bearer " + RELAY_KEY))
+        return send(401);
+      const { t, lat, lon, accuracy, stop } = await body(req);
+      if (!Number.isSafeInteger(t) || t > now + 5000 || t < now - 120000)
+        return send(422);
+      if (
+        stop !== true &&
+        (![lat, lon, accuracy].every(Number.isFinite) ||
+          Math.abs(lat) > 90 ||
+          Math.abs(lon) > 180 ||
+          accuracy < 0)
+      )
+        return send(422);
+      if (t > latest || (stop === true && t === latest)) {
+        latest = t;
+        location =
+          stop === true
+            ? undefined
+            : { lat, lon, accuracy, t: Math.min(now, t) };
+      }
+      return send(200);
+    }
+    if (post && p === "/api/reading") {
+      if (!equal(req.headers.authorization, "Bearer " + RELAY_KEY))
+        return send(401);
+      const { t, bpm } = await body(req);
+      if (
+        !Number.isSafeInteger(t) ||
+        t > now + 5000 ||
+        t < now - 30000 ||
+        !Number.isInteger(bpm) ||
+        bpm < 1 ||
+        bpm > 300
+      )
+        return send(422);
+      db.prepare("INSERT OR IGNORE INTO hr VALUES(?,?)").run(
+        Math.min(now, t),
+        bpm,
+      );
+      return send(200);
+    }
+    if (post && req.headers.origin !== ORIGIN) return send(403);
+    const id = req.headers.cookie?.match(
+        /(?:^|; *)pulse=([a-f0-9]{64})(?:;|$)/,
+      )?.[1],
+      session = sessions.get(id);
+    if (post && p === "/login") {
+      const ip = req.socket.remoteAddress;
+      let a = attempts.get(ip);
+      if (!a || a.until < now) {
+        a = { until: now + 60000, count: 0 };
+        attempts.set(ip, a);
+      }
+      if (a.count >= 12) return send(429);
+      const { key } = await body(req);
+      const owner = equal(key, OWNER_KEY);
+      if (!owner && !equal(key, VIEW_KEY)) {
+        a.count++;
+        return send(401);
+      }
+      const sid = nonce(),
+        ttl = owner ? 1800 : 604800;
+      sessions.set(sid, { owner, until: now + ttl * 1000 });
+      res.setHeader("Set-Cookie", cookie(sid, ttl));
+      return send(200);
+    }
+    if (!session || session.until < now) return send(401);
+    if (post && p === "/logout") {
+      sessions.delete(id);
+      res.setHeader("Set-Cookie", cookie("", 0));
+      return send(200);
+    }
+    if (!post && p === "/api/pulse") {
+      const rows = db
+        .prepare("SELECT t,bpm FROM hr WHERE t>=? ORDER BY t")
+        .all(now - 3600000);
+      return send(200, {
+        now,
+        rows,
+        location: location && now - location.t < 120000 ? location : undefined,
+        last: db.prepare("SELECT t FROM hr ORDER BY t DESC LIMIT 1").get()?.t,
+        owner: session.owner,
+      });
+    }
+    if (!post && p === "/api/summary") return send(200, await summary(db));
+    if (!session.owner) return send(403);
+    if (!post && p === "/connect") {
+      if (!process.env.WHOOP_CLIENT_SECRET || !process.env.WHOOP_CLIENT_ID)
+        return send(503, { error: "Configure WHOOP in .env first" });
+      session.state = nonce();
+      return redirect(authorize(session.state));
+    }
+    if (!post && p === "/callback") {
+      if (!session.state || session.state !== q.get("state") || !q.get("code"))
+        return send(400);
+      delete session.state;
+      await exchange(db, {
+        grant_type: "authorization_code",
+        code: q.get("code"),
+        redirect_uri: ORIGIN + "/callback",
+      });
+      return redirect("/");
+    }
+    send(404);
+  } catch {
+    return send(400, {
+      error: "Request failed. Check configuration or reconnect.",
+    });
+  }
+}).listen(Number(PORT), HOST, () => console.log("Pulse ready", ORIGIN));
