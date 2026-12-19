@@ -261,11 +261,6 @@ iframe {
 canvas {
   height: 235px;
 }
-#forget {
-  margin-top: 8px;
-  background: #f4f6f2;
-  color: #194b43;
-}
 hr {
   border: 0;
   border-top: 1px solid #dde6df;
@@ -278,18 +273,4 @@ hr {
   canvas {
     height: 155px;
   }
-}
-
-#ready {
-  max-width: 520px;
-  margin: 7vh auto;
-}
-#ready input {
-  font-size: 14px;
-}
-#ready button {
-  margin-bottom: 12px;
-}
-#ready p {
-  line-height: 1.5;
 }

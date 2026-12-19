@@ -1,17 +1,11 @@
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
-import {
-  createHmac,
-  randomBytes,
-  timingSafeEqual,
-  createHash,
-} from "node:crypto";
+import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
 import { readFileSync, mkdirSync } from "node:fs";
 import { summary, authorize, exchange } from "./whoop.mjs";
 
 process.umask(0o077);
 const {
-  VIEW_KEY,
   PASSCODE,
   OWNER_KEY,
   RELAY_KEY,
@@ -21,9 +15,9 @@ const {
   DATA = "data",
 } = process.env;
 if (!PASSCODE) throw Error("Set PASSCODE in .env");
-const keys = [VIEW_KEY, OWNER_KEY, RELAY_KEY];
-if (keys.some((k) => !k || k.length < 24) || new Set(keys).size !== 3)
-  throw Error("Generate three separate keys with setup.mjs");
+const keys = [OWNER_KEY, RELAY_KEY];
+if (keys.some((k) => !k || k.length < 24) || new Set(keys).size !== 2)
+  throw Error("Generate two separate keys with setup.mjs");
 const local = ORIGIN === "http://localhost:" + PORT;
 if (
   !local &&
@@ -39,29 +33,14 @@ const prune = () =>
   db.prepare("DELETE FROM hr WHERE t<?").run(Date.now() - 86400000);
 prune();
 setInterval(prune, 600000).unref();
-const invites = new Map(),
-  revoked = new Map(),
-  tickets = new Map();
+const tickets = new Map();
 const sessions = new Map(),
   attempts = new Map();
 const nonce = () => randomBytes(32).toString("hex");
 const hash = (s) => createHash("sha256").update(String(s)).digest();
 const equal = (s, k) => timingSafeEqual(hash(s), hash(k));
-// A signed pairing survives a cold start. Rotating VIEW_KEY invalidates all devices.
-function signDevice(payload) {
-  return createHmac("sha256", OWNER_KEY)
-    .update("device-v1:" + VIEW_KEY + ":" + payload)
-    .digest("hex");
-}
-function validDevice(token, now) {
-  if (!token || revoked.has(token)) return false;
-  const [until, id, signature] = token.split(".");
-  return Number(until) > now && equal(signature, signDevice(until + "." + id));
-}
 const assets = {
-  "/setup": ["index.html", "text/html"],
   "/manage": ["index.html", "text/html"],
-  "/join": ["index.html", "text/html"],
   "/": ["index.html", "text/html"],
   "/app.js": ["app.js", "text/javascript"],
   "/style.css": ["style.css", "text/css"],
@@ -82,7 +61,7 @@ async function body(req, form = false) {
   return form ? new URLSearchParams(s) : JSON.parse(s);
 }
 setInterval(() => {
-  for (const map of [sessions, attempts, invites, revoked, tickets])
+  for (const map of [sessions, attempts, tickets])
     for (const [id, v] of map) if (v.until < Date.now()) map.delete(id);
 }, 60000).unref();
 // Location never enters SQLite. A stop event supersedes in-flight fixes.
@@ -91,11 +70,6 @@ let location,
 setInterval(() => {
   if (location && Date.now() - location.t >= 120000) location = undefined;
 }, 1000).unref();
-function issueInvite(now) {
-  const invite = nonce();
-  invites.set(invite, { until: now + 600000 });
-  return ORIGIN + "/join#" + invite;
-}
 function limit(req, now, scope) {
   const ip = scope + req.socket.remoteAddress;
   let a = attempts.get(ip);
@@ -130,7 +104,7 @@ createServer(async (req, res) => {
       res.setHeader("Content-Type", type + "; charset=utf-8");
       return res.end(readFileSync("web/" + file));
     }
-    // Cross-origin entry verifies only the passcode. It cannot grant read access.
+    // Only the family site may exchange a password for a short-lived viewer ticket.
     if (post && p === "/entry") {
       if (req.headers.origin !== "https://anish.bio") return send(403);
       res.setHeader("Access-Control-Allow-Origin", "https://anish.bio");
@@ -139,7 +113,7 @@ createServer(async (req, res) => {
         "application/x-www-form-urlencoded"
       )
         return send(415);
-      const a = limit(req, now, "entry");
+      const a = limit(req, now, "login");
       if (a.count >= 12 || tickets.size >= 256) return send(429);
       const pin = (await body(req, true)).get("pin");
       if (!pin || !equal(pin, PASSCODE)) {
@@ -203,66 +177,27 @@ createServer(async (req, res) => {
         /(?:^|; *)pulse=([a-f0-9]{64})(?:;|$)/,
       )?.[1],
       session = sessions.get(id);
-    const device = req.headers.cookie?.match(
-      /(?:^|; *)billuDevice=([0-9]{13}\.[a-f0-9]{64}\.[a-f0-9]{64})(?:;|$)/,
-    )?.[1];
-    const paired = validDevice(device, now);
-    const pairingCookie = (token, ttl) =>
-      cookie(token, ttl).replace(/^pulse=/, "billuDevice=");
-    if (!post && p === "/paired") return send(200, { paired });
-    if (post && p === "/forget") {
-      if (paired) revoked.set(device, { until: Number(device.split(".")[0]) });
-      sessions.delete(id);
-      res.setHeader("Set-Cookie", [pairingCookie("", 0), cookie("", 0)]);
-      return send(200);
-    }
-    // Generate the two links without retaining an owner session on this device.
-    if (post && p === "/setup") {
-      const a = limit(req, now, "setup");
-      if (a.count >= 12 || invites.size > 10) return send(429);
-      const { key, pin } = await body(req);
-      if (
-        typeof key !== "string" ||
-        typeof pin !== "string" ||
-        !equal(key, OWNER_KEY) ||
-        !equal(pin, PASSCODE)
-      ) {
-        a.count++;
-        return send(401);
-      }
-      return send(200, { links: [issueInvite(now), issueInvite(now)] });
-    }
     if (post && p === "/login") {
       const a = limit(req, now, "login");
       if (a.count >= 12) return send(429);
-      const { key, pin, ticket, invite } = await body(req);
-      const invited =
-        typeof invite === "string" && invites.get(invite)?.until > Date.now();
-      const redeemed =
+      const { key, pin, ticket } = await body(req);
+      const owner = key !== undefined;
+      const validPin = typeof pin === "string" && equal(pin, PASSCODE);
+      const validTicket =
         typeof ticket === "string" && tickets.get(ticket)?.until > Date.now();
-      if (redeemed) tickets.delete(ticket);
-      const owner = equal(key, OWNER_KEY);
-      if (
-        (!redeemed && (typeof pin !== "string" || !equal(pin, PASSCODE))) ||
-        (invite !== undefined
-          ? !invited
-          : !owner && !paired && !equal(key, VIEW_KEY))
-      ) {
+      if (validTicket) tickets.delete(ticket);
+      const authorized = owner
+        ? validPin && typeof key === "string" && equal(key, OWNER_KEY)
+        : validTicket || validPin;
+      if (!authorized) {
         a.count++;
         return send(401);
       }
-      if (invited) invites.delete(invite);
+      sessions.delete(id);
       const sid = nonce(),
         ttl = owner ? 1800 : 43200;
       sessions.set(sid, { owner, until: now + ttl * 1000 });
-      const cookies = [cookie(sid, ttl)];
-      if (!owner && !paired) {
-        const seconds = 90 * 86400;
-        const payload = now + seconds * 1000 + "." + nonce();
-        const token = payload + "." + signDevice(payload);
-        cookies.push(pairingCookie(token, seconds));
-      }
-      res.setHeader("Set-Cookie", cookies);
+      res.setHeader("Set-Cookie", cookie(sid, ttl));
       return send(200);
     }
     if (!session || session.until < now) return send(401);
@@ -285,10 +220,6 @@ createServer(async (req, res) => {
     }
     if (!post && p === "/api/summary") return send(200, await summary(db));
     if (!session.owner) return send(403);
-    if (post && p === "/api/invites") {
-      if (invites.size >= 12) return send(429);
-      return send(200, { url: issueInvite(now) });
-    }
     if (!post && p === "/connect") {
       if (!process.env.WHOOP_CLIENT_SECRET || !process.env.WHOOP_CLIENT_ID)
         return send(503, { error: "Configure WHOOP in .env first" });

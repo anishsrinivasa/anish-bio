@@ -1,9 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const show = (s, v) => ($(s).textContent = v);
-const manage = location.pathname === "/manage",
-  joining = location.pathname === "/join";
-let invite = joining ? location.hash.slice(1) : undefined;
-if (joining) history.replaceState(null, "", "/join");
+const manage = location.pathname === "/manage";
 let ticket = new URLSearchParams(location.hash.slice(1)).get("entry");
 if (ticket) history.replaceState(null, "", "/");
 let mapPoint = "";
@@ -209,17 +206,11 @@ async function api(path, data) {
   if (!r.ok) throw r;
   return r.json();
 }
-let paired = false;
 function locked(reason = "") {
   $("main").hidden = $("#out").hidden = true;
   $("form").hidden = false;
-  $("#pair").hidden = !ticket || paired;
-  $("#forget").hidden = !paired;
-  show(
-    "#message",
-    ticket && !paired ? "Pair this browser" : "billu monitor is locked",
-  );
-  show("#unlock", ticket && !paired ? "Pair and open" : "Unlock");
+  $("#owner").hidden = !manage;
+  show("#message", manage ? "Manage WHOOP" : "billu monitor is locked");
   show("form p[role=alert]", reason);
 }
 async function login() {
@@ -229,25 +220,20 @@ async function login() {
   if (!ticket && !pin) return locked();
   $("#unlock").disabled = true;
   try {
-    const key = $("#device").value.trim();
-    await api("/login", { key, pin, ticket, invite });
+    const key = manage ? $("#key").value.trim() : undefined;
+    await api("/login", { key, pin, ticket });
     ticket = null;
-    $("#device").value = "";
+    $("#key").value = "";
     location.replace("/");
   } catch (error) {
     ticket = null;
-    if (joining)
-      return locked(
-        error.status === 429
-          ? "Try again in a minute."
-          : "Check the password or ask for a fresh setup link.",
-      );
     locked(
       error.status === 429
         ? "Try again in a minute."
-        : "Sign-in failed. Check your password and pairing key.",
+        : error.status === 401
+          ? "Sign-in failed. Please try again."
+          : "Server unavailable. Please retry.",
     );
-    if (!paired) $("#pair").hidden = false;
   } finally {
     $("#unlock").disabled = false;
   }
@@ -282,7 +268,6 @@ async function poll() {
     offset = state.now - Date.now();
     $("main").hidden = false;
     $("#out").hidden = false;
-    $("#invites").hidden = !state.owner;
     render();
     if (Date.now() > nextSync) {
       nextSync = Date.now() + 300000;
@@ -296,7 +281,7 @@ async function poll() {
       state = null;
       updateMap(null);
       $("main").hidden = $("#out").hidden = true;
-      if (r.status === 401) return begin();
+      if (r.status === 401) return login();
       locked("Server unavailable. Reload to retry.");
       return;
     }
@@ -310,129 +295,6 @@ addEventListener("pageshow", (e) => {
 });
 setInterval(render, 1000);
 
-$("#forget").onclick = async () => {
-  await api("/forget", {});
-  location.reload();
-};
-async function begin() {
-  try {
-    paired = (await api("/paired")).paired;
-    locked();
-    if (paired) return login();
-    $("#pair").hidden = false;
-    show("#message", "Pair this browser");
-    show("#unlock", "Pair and open");
-    show(
-      "form p[role=alert]",
-      "Use the private VIEW_KEY from Render on this device.",
-    );
-  } catch {
-    locked("Server unavailable. Reload to retry.");
-  }
-}
-$("#generate").onclick = async () => {
-  $("#generate").disabled = true;
-  $("#share").hidden = true;
-  show("#notice", "");
-  try {
-    const { url } = await api("/api/invites", {});
-    $("#link").value = url;
-    $("#share").hidden = false;
-    show("#copy", "Copy link");
-  } catch (e) {
-    show(
-      "#notice",
-      e.status === 429
-        ? "Too many active links. Wait 10 minutes."
-        : "Sign in again to create a link.",
-    );
-  } finally {
-    $("#generate").disabled = false;
-  }
-};
-$("#copy").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($("#link").value);
-    show("#copy", "Copied");
-  } catch {
-    $("#link").select();
-    show("#notice", "Copy the selected link.");
-  }
-};
-if (location.pathname === "/setup") {
-  $("form").hidden = $("#pair").hidden = $("#setupPin").hidden = false;
-  show("#message", "Set up both parents");
-  show("label[for=device]", "Render OWNER_KEY");
-  show("#unlock", "Create both private links");
-  $("#device").required = $("#password").required = true;
-  $("form").onsubmit = async (e) => {
-    e.preventDefault();
-    $("#unlock").disabled = true;
-    try {
-      const { links } = await api("/setup", {
-        key: $("#device").value.trim(),
-        pin: $("#password").value,
-      });
-      $("form").reset();
-      $("form").hidden = true;
-      $("#ready").hidden = false;
-      links.forEach((url, i) => {
-        const button = document.createElement("button"),
-          input = document.createElement("input");
-        input.readOnly = true;
-        input.setAttribute("aria-label", "Parent " + (i + 1) + " link");
-        input.value = url;
-        button.textContent = "Copy link for parent " + (i + 1);
-        button.onclick = async () => {
-          try {
-            await navigator.clipboard.writeText(url);
-            button.textContent = "Copied link " + (i + 1);
-          } catch {
-            input.select();
-            button.textContent = "Copy the selected link";
-          }
-        };
-        $("#links").append(input, button);
-      });
-      const expires = new Date(Date.now() + 600000);
-      show(
-        "#until",
-        "Use before " +
-          expires.toLocaleTimeString() +
-          ". Restarting the server expires unused links.",
-      );
-      setTimeout(() => {
-        $("#links").replaceChildren();
-        show("#until", "Links expired. Reload to create new ones.");
-      }, 600000);
-    } catch (err) {
-      show(
-        "form p[role=alert]",
-        err.status === 429
-          ? "Please wait before creating more links."
-          : err.status === 401
-            ? "Check the owner key and monitor password."
-            : "Could not reach setup. Check the Render deployment.",
-      );
-    } finally {
-      $("#unlock").disabled = false;
-    }
-  };
-} else if (manage) {
-  locked();
-  $("#pair").hidden = false;
-  show("#message", "Manage family access");
-  show("label[for=device]", "Owner key");
-  show(
-    "form p[role=alert]",
-    "Enter OWNER_KEY from Render, then the monitor password.",
-  );
-} else if (joining) {
-  locked();
-  if (/^[a-f0-9]{64}$/.test(invite)) login();
-  else {
-    show("#message", "Open the original setup link");
-    $("#unlock").hidden = true;
-  }
-} else if (ticket) begin();
+if (manage) locked();
+else if (ticket) login();
 else poll();

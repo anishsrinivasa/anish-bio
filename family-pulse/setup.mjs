@@ -5,7 +5,6 @@ writeFileSync(
   ".env",
   `ORIGIN=http://localhost:3030
 PASSCODE=
-VIEW_KEY=${key()}
 RELAY_KEY=${key()}
 OWNER_KEY=${key()}
 WHOOP_CLIENT_ID=

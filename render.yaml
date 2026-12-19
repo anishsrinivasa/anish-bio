@@ -12,8 +12,6 @@ services:
     envVars:
       - key: PASSCODE
         sync: false
-      - key: VIEW_KEY
-        generateValue: true
       - key: OWNER_KEY
         generateValue: true
       - key: RELAY_KEY
