@@ -1,0 +1,55 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+/* Begin PBXProject section */
+ AB0000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1500;}; buildConfigurationList = AB0000000000000000000011; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base,); mainGroup = AB0000000000000000000002; productRefGroup = AB0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (AB0000000000000000000004,); };
+/* End PBXProject section */
+
+/* Begin PBXGroup section */
+ AB0000000000000000000002 = {isa = PBXGroup; children = (AB0000000000000000000005, AB0000000000000000000006, AB0000000000000000000003,); sourceTree = "<group>"; };
+ AB0000000000000000000003 = {isa = PBXGroup; children = (AB0000000000000000000007,); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+ AB0000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = AB0000000000000000000012; buildPhases = (AB0000000000000000000008, AB0000000000000000000009, AB0000000000000000000010,); buildRules = (); dependencies = (); name = BilluMonitor; productName = BilluMonitor; productReference = AB0000000000000000000007; productType = "com.apple.product-type.application"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXFileReference section */
+ AB0000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Relay/BilluMonitor.swift; sourceTree = "<group>"; };
+ AB0000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+ AB0000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BilluMonitor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXSourcesBuildPhase section */
+ AB0000000000000000000008 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AB0000000000000000000017,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+ AB0000000000000000000009 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+ AB0000000000000000000010 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCConfigurationList section */
+ AB0000000000000000000011 = {isa = XCConfigurationList; buildConfigurations = (AB0000000000000000000013, AB0000000000000000000014,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AB0000000000000000000012 = {isa = XCConfigurationList; buildConfigurations = (AB0000000000000000000015, AB0000000000000000000016,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+
+/* Begin XCBuildConfiguration section */
+ AB0000000000000000000013 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; CLANG_ENABLE_MODULES = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; ONLY_ACTIVE_ARCH = YES;}; };
+ AB0000000000000000000014 = {isa = XCBuildConfiguration; name = Release; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; CLANG_ENABLE_MODULES = YES; SWIFT_COMPILATION_MODE = wholemodule;}; };
+ AB0000000000000000000015 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {CODE_SIGN_STYLE = Automatic; INFOPLIST_FILE = Info.plist; GENERATE_INFOPLIST_FILE = NO; PRODUCT_BUNDLE_IDENTIFIER = bio.anish.BilluMonitor; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1;}; };
+ AB0000000000000000000016 = {isa = XCBuildConfiguration; name = Release; buildSettings = {CODE_SIGN_STYLE = Automatic; INFOPLIST_FILE = Info.plist; GENERATE_INFOPLIST_FILE = NO; PRODUCT_BUNDLE_IDENTIFIER = bio.anish.BilluMonitor; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1;}; };
+/* End XCBuildConfiguration section */
+
+/* Begin PBXBuildFile section */
+ AB0000000000000000000017 = {isa = PBXBuildFile; fileRef = AB0000000000000000000005; };
+/* End PBXBuildFile section */
+ };
+ rootObject = AB0000000000000000000001;
+}

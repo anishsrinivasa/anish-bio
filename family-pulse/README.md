@@ -48,12 +48,10 @@ Use a separate encrypted disk or volume. SQLite holds roughly 24 hours of readin
 
 ## iPhone
 
-With Xcode and Homebrew installed on your Mac:
+With Xcode installed on your Mac, open the included project directly. Homebrew and XcodeGen are optional.
 
 ```sh
-brew install xcodegen
 cd ios
-xcodegen generate
 open BilluMonitor.xcodeproj
 ```
 

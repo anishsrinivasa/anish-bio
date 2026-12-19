@@ -1,5 +1,7 @@
 .env*
 data/
 *.sqlite*
-*.xcodeproj/
+xcuserdata/
+DerivedData/
+*.xcuserstate
 .DS_Store
