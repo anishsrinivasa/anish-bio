@@ -108,6 +108,36 @@ test("family access, scoped keys, freshness and location revocation", async (t) 
     401,
   );
   const view = { cookie: login.headers.get("set-cookie").split(";")[0] };
+  assert.equal((await request("/api/invites", {}, view)).status, 403);
+  const admin = await request("/login", { key: OWNER_KEY, pin: "testpin" });
+  const owner = { cookie: admin.headers.get("set-cookie").split(";")[0] };
+  const { url } = await (await request("/api/invites", {}, owner)).json();
+  const invite = new URL(url).hash.slice(1);
+  assert.match(invite, /^[a-f0-9]{64}$/);
+  assert.equal((await request("/login", { invite, pin: "wrong" })).status, 401);
+  const redeemed = await request("/login", { invite, pin: "testpin" });
+  assert.equal(redeemed.status, 200);
+  assert.equal(
+    (await request("/login", { invite, pin: "testpin" })).status,
+    401,
+  );
+  const parent = { cookie: redeemed.headers.getSetCookie()[0].split(";")[0] };
+  assert.equal((await request("/api/invites", {}, parent)).status, 403);
+  const browser = { cookie: redeemed.headers.getSetCookie()[1].split(";")[0] };
+  assert.equal(
+    (await request("/login", { pin: "testpin" }, browser)).status,
+    200,
+  );
+  assert.equal(
+    (
+      await request(
+        "/login",
+        { pin: "testpin" },
+        { cookie: browser.cookie.replace(/=./, "=9") },
+      )
+    ).status,
+    401,
+  );
   const pulse = async () =>
     (await request("/api/pulse", undefined, view)).json();
   assert.equal((await request("/connect", undefined, view)).status, 403);

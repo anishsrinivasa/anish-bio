@@ -42,6 +42,22 @@
       <p role="alert"></p>
     </form>
     <main hidden>
+      <section id="invites" hidden>
+        <h2>Family access</h2>
+        <p>
+          Create a separate link for each parent. It works once within 10
+          minutes and grants access to heart rate, location and WHOOP summaries.
+        </p>
+        <button id="generate">Create setup link</button>
+        <div hidden id="share">
+          <input aria-label="Private setup link" readonly id="link" /><button
+            id="copy"
+          >
+            Copy link
+          </button>
+        </div>
+        <p id="notice" role="status"></p>
+      </section>
       <div class="row">
         <h1>Anish</h1>
         <a hidden id="connect" href="/connect">Connect WHOOP</a

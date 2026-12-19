@@ -1,5 +1,9 @@
 const $ = (s) => document.querySelector(s);
 const show = (s, v) => ($(s).textContent = v);
+const manage = location.pathname === "/manage",
+  joining = location.pathname === "/join";
+let invite = joining ? location.hash.slice(1) : undefined;
+if (joining) history.replaceState(null, "", "/join");
 let ticket = new URLSearchParams(location.hash.slice(1)).get("entry");
 if (ticket) history.replaceState(null, "", "/");
 let mapPoint = "";
@@ -226,12 +230,18 @@ async function login() {
   $("#unlock").disabled = true;
   try {
     const key = $("#device").value.trim();
-    await api("/login", { key, pin, ticket });
+    await api("/login", { key, pin, ticket, invite });
     ticket = null;
     $("#device").value = "";
     location.replace("/");
   } catch (error) {
     ticket = null;
+    if (joining)
+      return locked(
+        error.status === 429
+          ? "Try again in a minute."
+          : "Check the password or ask for a fresh setup link.",
+      );
     locked(
       error.status === 429
         ? "Try again in a minute."
@@ -272,6 +282,7 @@ async function poll() {
     offset = state.now - Date.now();
     $("main").hidden = false;
     $("#out").hidden = false;
+    $("#invites").hidden = !state.owner;
     render();
     if (Date.now() > nextSync) {
       nextSync = Date.now() + 300000;
@@ -319,5 +330,50 @@ async function begin() {
     locked("Server unavailable. Reload to retry.");
   }
 }
-if (ticket) begin();
+$("#generate").onclick = async () => {
+  $("#generate").disabled = true;
+  $("#share").hidden = true;
+  show("#notice", "");
+  try {
+    const { url } = await api("/api/invites", {});
+    $("#link").value = url;
+    $("#share").hidden = false;
+    show("#copy", "Copy link");
+  } catch (e) {
+    show(
+      "#notice",
+      e.status === 429
+        ? "Too many active links. Wait 10 minutes."
+        : "Sign in again to create a link.",
+    );
+  } finally {
+    $("#generate").disabled = false;
+  }
+};
+$("#copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("#link").value);
+    show("#copy", "Copied");
+  } catch {
+    $("#link").select();
+    show("#notice", "Copy the selected link.");
+  }
+};
+if (manage) {
+  locked();
+  $("#pair").hidden = false;
+  show("#message", "Manage family access");
+  show("label[for=device]", "Owner key");
+  show(
+    "form p[role=alert]",
+    "Enter OWNER_KEY from Render, then the monitor password.",
+  );
+} else if (joining) {
+  locked();
+  if (/^[a-f0-9]{64}$/.test(invite)) login();
+  else {
+    show("#message", "Open the original setup link");
+    $("#unlock").hidden = true;
+  }
+} else if (ticket) begin();
 else poll();

@@ -4,9 +4,15 @@ A single-person, read-only family dashboard and an iPhone relay. Independent of 
 
 ## Quick start
 
-[Deploy to Render](https://render.com/deploy?repo=https://github.com/anishsrinivasa/anish-bio/tree/family-pulse) using the branch blueprint. Enter PASSCODE privately in Render. The service creates the three random keys. Find them in the service Environment tab. Use https://billu-monitor.onrender.com in the relay. Open https://anish.bio/health/ and enter the family password in the native prompt (visible while typing). A single-use ticket expires after three minutes. On the first visit enter VIEW_KEY on the Render site. Only enter a key after checking that address.
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/anishsrinivasa/anish-bio/tree/family-pulse) using the branch blueprint. Enter PASSCODE privately in Render. The service creates the three random keys. Find them in the service Environment tab. Use https://billu-monitor.onrender.com in the relay. Open https://anish.bio/health/ and enter the family password in the native prompt (visible while typing). A single-use ticket expires after three minutes. For a new browser use the family setup link below or enter VIEW_KEY yourself. Only enter a key after checking that address.
 
 The free service is for testing. Cold starts can interrupt uploads. Local SQLite data, including the WHOOP connection, can disappear on sleep, redeploy or restart. For long-term use attach persistent storage and set DATA to its writable mount path, or use the self-hosted instructions below. Keep automatic deployments off unless you trust changes to this branch.
+
+## Automatic family pairing
+
+Visit https://billu-monitor.onrender.com/manage and enter OWNER_KEY privately, then the family password. Select Create setup link and Copy link for each parent separately. Send each link privately. Have them open it in their regular browser and enter the password. Afterwards bookmark https://anish.bio/health/ in that same browser. A private window or an in-app browser may not retain the pairing.
+
+Each link is a secret until consumed. It expires after ten minutes or a server restart. Only share with someone who should see all shared readings and location. Rotate VIEW_KEY and restart to revoke all devices if necessary.
 
 ## Preview and run
 
@@ -21,7 +27,7 @@ node setup.mjs
 node --env-file=.env server.mjs
 ```
 
-Open http://localhost:3030 and enter VIEW_KEY from .env plus PASSCODE. The server starts empty. setup.mjs refuses to overwrite existing keys. OWNER_KEY lets you connect WHOOP. RELAY_KEY only writes readings and positions. Give parents VIEW_KEY and the passcode privately. Never share the owner or relay keys. The shared viewer key grants access to **both** heart rate and any location you share. Rotate it and restart to revoke all viewer sessions. Viewer sessions last 12 hours and owner sessions last 30 minutes. A separate HttpOnly pairing cookie lets viewers re-enter just the passcode for up to 90 days. Sign out and select Forget this device to remove pairing. Restarting clears sessions and pairings.
+Open http://localhost:3030 and enter VIEW_KEY from .env plus PASSCODE. The server starts empty. setup.mjs refuses to overwrite existing keys. OWNER_KEY lets you connect WHOOP. RELAY_KEY only writes readings and positions. Give parents separate setup links and the passcode privately. Never share the owner or relay keys. The shared viewer key grants access to **both** heart rate and any location you share. Rotate it and restart to revoke all viewer sessions. Viewer sessions last 12 hours and owner sessions last 30 minutes. A separate HttpOnly pairing cookie lets viewers re-enter just the passcode for up to 90 days. Sign out and select Forget this device to remove pairing. Restarting clears sessions and unused invitations. Signed pairing cookies remain valid if the keys stay the same.
 
 ## Remote access
 

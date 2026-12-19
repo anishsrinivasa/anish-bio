@@ -1,6 +1,11 @@
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
-import { randomBytes, timingSafeEqual, createHash } from "node:crypto";
+import {
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+  createHash,
+} from "node:crypto";
 import { readFileSync, mkdirSync } from "node:fs";
 import { summary, authorize, exchange } from "./whoop.mjs";
 
@@ -34,14 +39,28 @@ const prune = () =>
   db.prepare("DELETE FROM hr WHERE t<?").run(Date.now() - 86400000);
 prune();
 setInterval(prune, 600000).unref();
-const devices = new Map(),
+const invites = new Map(),
+  revoked = new Map(),
   tickets = new Map();
 const sessions = new Map(),
   attempts = new Map();
 const nonce = () => randomBytes(32).toString("hex");
 const hash = (s) => createHash("sha256").update(String(s)).digest();
 const equal = (s, k) => timingSafeEqual(hash(s), hash(k));
+// A signed pairing survives a cold start. Rotating VIEW_KEY invalidates all devices.
+function signDevice(payload) {
+  return createHmac("sha256", OWNER_KEY)
+    .update("device-v1:" + VIEW_KEY + ":" + payload)
+    .digest("hex");
+}
+function validDevice(token, now) {
+  if (!token || revoked.has(token)) return false;
+  const [until, id, signature] = token.split(".");
+  return Number(until) > now && equal(signature, signDevice(until + "." + id));
+}
 const assets = {
+  "/manage": ["index.html", "text/html"],
+  "/join": ["index.html", "text/html"],
   "/": ["index.html", "text/html"],
   "/app.js": ["app.js", "text/javascript"],
   "/style.css": ["style.css", "text/css"],
@@ -62,7 +81,7 @@ async function body(req, form = false) {
   return form ? new URLSearchParams(s) : JSON.parse(s);
 }
 setInterval(() => {
-  for (const map of [sessions, attempts, devices, tickets])
+  for (const map of [sessions, attempts, invites, revoked, tickets])
     for (const [id, v] of map) if (v.until < Date.now()) map.delete(id);
 }, 60000).unref();
 // Location never enters SQLite. A stop event supersedes in-flight fixes.
@@ -179,14 +198,14 @@ createServer(async (req, res) => {
       )?.[1],
       session = sessions.get(id);
     const device = req.headers.cookie?.match(
-      /(?:^|; *)billuDevice=([a-f0-9]{64})(?:;|$)/,
+      /(?:^|; *)billuDevice=([0-9]{13}\.[a-f0-9]{64}\.[a-f0-9]{64})(?:;|$)/,
     )?.[1];
-    const paired = devices.get(device)?.until > now;
+    const paired = validDevice(device, now);
     const pairingCookie = (token, ttl) =>
       cookie(token, ttl).replace(/^pulse=/, "billuDevice=");
     if (!post && p === "/paired") return send(200, { paired });
     if (post && p === "/forget") {
-      devices.delete(device);
+      if (paired) revoked.set(device, { until: Number(device.split(".")[0]) });
       sessions.delete(id);
       res.setHeader("Set-Cookie", [pairingCookie("", 0), cookie("", 0)]);
       return send(200);
@@ -194,26 +213,31 @@ createServer(async (req, res) => {
     if (post && p === "/login") {
       const a = limit(req, now, "login");
       if (a.count >= 12) return send(429);
-      const { key, pin, ticket } = await body(req);
+      const { key, pin, ticket, invite } = await body(req);
+      const invited =
+        typeof invite === "string" && invites.get(invite)?.until > Date.now();
       const redeemed =
         typeof ticket === "string" && tickets.get(ticket)?.until > Date.now();
       if (redeemed) tickets.delete(ticket);
       const owner = equal(key, OWNER_KEY);
       if (
         (!redeemed && (typeof pin !== "string" || !equal(pin, PASSCODE))) ||
-        (!owner && !paired && !equal(key, VIEW_KEY))
+        (invite !== undefined
+          ? !invited
+          : !owner && !paired && !equal(key, VIEW_KEY))
       ) {
         a.count++;
         return send(401);
       }
+      if (invited) invites.delete(invite);
       const sid = nonce(),
         ttl = owner ? 1800 : 43200;
       sessions.set(sid, { owner, until: now + ttl * 1000 });
       const cookies = [cookie(sid, ttl)];
       if (!owner && !paired) {
-        const token = nonce(),
-          seconds = 90 * 86400;
-        devices.set(token, { until: now + seconds * 1000 });
+        const seconds = 90 * 86400;
+        const payload = now + seconds * 1000 + "." + nonce();
+        const token = payload + "." + signDevice(payload);
         cookies.push(pairingCookie(token, seconds));
       }
       res.setHeader("Set-Cookie", cookies);
@@ -239,6 +263,12 @@ createServer(async (req, res) => {
     }
     if (!post && p === "/api/summary") return send(200, await summary(db));
     if (!session.owner) return send(403);
+    if (post && p === "/api/invites") {
+      if (invites.size >= 12) return send(429);
+      const invite = nonce();
+      invites.set(invite, { until: now + 600000 });
+      return send(200, { url: ORIGIN + "/join#" + invite });
+    }
     if (!post && p === "/connect") {
       if (!process.env.WHOOP_CLIENT_SECRET || !process.env.WHOOP_CLIENT_ID)
         return send(503, { error: "Configure WHOOP in .env first" });
