@@ -84,6 +84,24 @@ test("family access, scoped keys, freshness and location revocation", async (t) 
     (await request("/login", { pin: "testpin" }, paired)).status,
     200,
   );
+  const entry = (pin, origin = "https://anish.bio") =>
+    fetch("http://127.0.0.1:3509/entry", {
+      method: "POST",
+      headers: { origin },
+      body: new URLSearchParams({ pin }),
+    });
+  assert.equal((await entry("testpin", "https://other.example")).status, 403);
+  assert.equal((await entry("wrong")).status, 401);
+  const issue = await entry("testpin");
+  assert.equal(
+    issue.headers.get("access-control-allow-origin"),
+    "https://anish.bio",
+  );
+  const { ticket } = await issue.json();
+  assert.equal((await request("/login", { ticket }, paired)).status, 200);
+  assert.equal((await request("/login", { ticket }, paired)).status, 401);
+  const next = await (await entry("testpin")).json();
+  assert.equal((await request("/login", next)).status, 401);
   await request("/forget", {}, paired);
   assert.equal(
     (await request("/login", { pin: "testpin" }, paired)).status,

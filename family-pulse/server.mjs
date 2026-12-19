@@ -34,7 +34,8 @@ const prune = () =>
   db.prepare("DELETE FROM hr WHERE t<?").run(Date.now() - 86400000);
 prune();
 setInterval(prune, 600000).unref();
-const devices = new Map();
+const devices = new Map(),
+  tickets = new Map();
 const sessions = new Map(),
   attempts = new Map();
 const nonce = () => randomBytes(32).toString("hex");
@@ -51,17 +52,17 @@ const cookie = (value, seconds) =>
   "; HttpOnly; Path=/; SameSite=Lax; Max-Age=" +
   seconds +
   (local ? "" : "; Secure");
-async function body(req) {
+async function body(req, form = false) {
   let s = "";
   req.setEncoding("utf8");
   for await (const part of req) {
     s += part;
     if (s.length > 2048) throw Error();
   }
-  return JSON.parse(s);
+  return form ? new URLSearchParams(s) : JSON.parse(s);
 }
 setInterval(() => {
-  for (const map of [sessions, attempts, devices])
+  for (const map of [sessions, attempts, devices, tickets])
     for (const [id, v] of map) if (v.until < Date.now()) map.delete(id);
 }, 60000).unref();
 // Location never enters SQLite. A stop event supersedes in-flight fixes.
@@ -70,6 +71,15 @@ let location,
 setInterval(() => {
   if (location && Date.now() - location.t >= 120000) location = undefined;
 }, 1000).unref();
+function limit(req, now, scope) {
+  const ip = scope + req.socket.remoteAddress;
+  let a = attempts.get(ip);
+  if (!a || a.until < now) {
+    a = { until: now + 60000, count: 0 };
+    attempts.set(ip, a);
+  }
+  return a;
+}
 createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
@@ -94,6 +104,26 @@ createServer(async (req, res) => {
       const [file, type] = assets[p];
       res.setHeader("Content-Type", type + "; charset=utf-8");
       return res.end(readFileSync("web/" + file));
+    }
+    // Cross-origin entry verifies only the passcode. It cannot grant read access.
+    if (post && p === "/entry") {
+      if (req.headers.origin !== "https://anish.bio") return send(403);
+      res.setHeader("Access-Control-Allow-Origin", "https://anish.bio");
+      if (
+        req.headers["content-type"]?.split(";")[0] !==
+        "application/x-www-form-urlencoded"
+      )
+        return send(415);
+      const a = limit(req, now, "entry");
+      if (a.count >= 12 || tickets.size >= 256) return send(429);
+      const pin = (await body(req, true)).get("pin");
+      if (!pin || !equal(pin, PASSCODE)) {
+        a.count++;
+        return send(401);
+      }
+      const ticket = nonce();
+      tickets.set(ticket, { until: now + 180000 });
+      return send(200, { ticket });
     }
     if (!post && req.method !== "GET") return send(405);
     if (
@@ -162,18 +192,15 @@ createServer(async (req, res) => {
       return send(200);
     }
     if (post && p === "/login") {
-      const ip = req.socket.remoteAddress;
-      let a = attempts.get(ip);
-      if (!a || a.until < now) {
-        a = { until: now + 60000, count: 0 };
-        attempts.set(ip, a);
-      }
+      const a = limit(req, now, "login");
       if (a.count >= 12) return send(429);
-      const { key, pin } = await body(req);
+      const { key, pin, ticket } = await body(req);
+      const redeemed =
+        typeof ticket === "string" && tickets.get(ticket)?.until > Date.now();
+      if (redeemed) tickets.delete(ticket);
       const owner = equal(key, OWNER_KEY);
       if (
-        typeof pin !== "string" ||
-        !equal(pin, PASSCODE) ||
+        (!redeemed && (typeof pin !== "string" || !equal(pin, PASSCODE))) ||
         (!owner && !paired && !equal(key, VIEW_KEY))
       ) {
         a.count++;

@@ -4,13 +4,13 @@ A single-person, read-only family dashboard and an iPhone relay. Independent of 
 
 ## Quick start
 
-[Deploy to Render](https://render.com/deploy?repo=https://github.com/anishsrinivasa/anish-bio/tree/family-pulse) using the branch blueprint. Enter PASSCODE privately in Render. The service creates the three random keys. Find them in the service Environment tab. Copy the HTTPS service URL without a trailing slash into the relay and the live address field at https://anish.bio/health/. Always check the destination before entering a key.
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/anishsrinivasa/anish-bio/tree/family-pulse) using the branch blueprint. Enter PASSCODE privately in Render. The service creates the three random keys. Find them in the service Environment tab. Use https://billu-monitor.onrender.com in the relay. Open https://anish.bio/health/ and enter the family password in the native prompt (visible while typing). A single-use ticket expires after three minutes. On the first visit enter VIEW_KEY on the Render site. Only enter a key after checking that address.
 
 The free service is for testing. Cold starts can interrupt uploads. Local SQLite data, including the WHOOP connection, can disappear on sleep, redeploy or restart. For long-term use attach persistent storage and set DATA to its writable mount path, or use the self-hosted instructions below. Keep automatic deployments off unless you trust changes to this branch.
 
 ## Preview and run
 
-Open web/index.html directly from disk for simulated data. The static /health/ gateway on anish.bio opens your chosen HTTPS monitor or a clearly labeled passcode-gated simulation. The demo prompt is cosmetic. All real data stays behind server authentication.
+The static /health/ page sends the password only to the configured HTTPS server. The server verifies the password and device pairing before returning live data. The local app can also be opened directly after setup.
 
 From this directory with Node 24, no npm dependencies needed:
 

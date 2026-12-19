@@ -26,43 +26,22 @@
       <button id="out" hidden>Sign out</button>
     </header>
     <form hidden>
-      <small>PRIVATE ACCESS</small>
-      <h1>Welcome back</h1>
-      <div id="gateway" hidden>
-        <label for="host">Private monitor address</label>
-        <input
-          type="url"
-          id="host"
-          placeholder="https://your-server.onrender.com"
-          autocomplete="off"
-        />
-        <button type="button" id="go">Open live monitor</button>
-        <p>
-          Enter your family’s server address once on this browser. Only enter a
-          pairing key on your trusted server.
-        </p>
-        <hr />
-        <h2>Sample dashboard</h2>
-        <p>Uses simulated readings and a moving demo pin.</p>
-      </div>
+      <h2 id="message">Pair this browser</h2>
       <div id="pair" hidden>
-        <label for="device">Pairing key · first visit only</label
-        ><input id="device" type="password" autocomplete="off" />
+        <label for="device">Private pairing key</label>
+        <input
+          id="device"
+          type="password"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
       </div>
-      <label for="key">Passcode</label
-      ><input
-        required
-        id="key"
-        type="password"
-        autocomplete="current-password"
-      /><button>Open dashboard</button
-      ><button type="button" hidden id="forget">Forget this device</button>
+      <button id="unlock">Unlock</button>
+      <button type="button" hidden id="forget">Forget this device</button>
       <p role="alert"></p>
     </form>
     <main hidden>
-      <div id="demo" hidden>
-        Preview · All readings and locations are simulated
-      </div>
       <div class="row">
         <h1>Anish</h1>
         <a hidden id="connect" href="/connect">Connect WHOOP</a

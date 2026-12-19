@@ -1,9 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const show = (s, v) => ($(s).textContent = v);
-const gateway =
-  location.pathname === "/health/" ||
-  location.pathname === "/health/index.html";
-const demo = location.protocol === "file:" || gateway;
+let ticket = new URLSearchParams(location.hash.slice(1)).get("entry");
+if (ticket) history.replaceState(null, "", "/");
 let mapPoint = "";
 function updateMap(f) {
   const viewport = $("#viewport");
@@ -114,11 +112,8 @@ function render() {
       day: "numeric",
     }),
   );
-  show(
-    "#status",
-    demo ? "Sample" : !recent ? "Offline" : live ? "● Live" : "No recent data",
-  );
-  $("#status").classList.toggle("active", live && !demo);
+  show("#status", !recent ? "Offline" : live ? "● Live" : "No recent data");
+  $("#status").classList.toggle("active", live);
   show("#bpm", live ? state.rows.at(-1).bpm : "—");
   show(
     "#last",
@@ -210,38 +205,48 @@ async function api(path, data) {
   if (!r.ok) throw r;
   return r.json();
 }
-$("form").onsubmit = async (e) => {
-  e.preventDefault();
+let paired = false;
+function locked(reason = "") {
+  $("main").hidden = $("#out").hidden = true;
+  $("form").hidden = false;
+  $("#pair").hidden = !ticket || paired;
+  $("#forget").hidden = !paired;
+  show(
+    "#message",
+    ticket && !paired ? "Pair this browser" : "billu monitor is locked",
+  );
+  show("#unlock", ticket && !paired ? "Pair and open" : "Unlock");
+  show("form p[role=alert]", reason);
+}
+async function login() {
+  const pin = ticket
+    ? undefined
+    : window.prompt("Enter the billu monitor password");
+  if (!ticket && !pin) return locked();
+  $("#unlock").disabled = true;
   try {
-    const pin = $("#key").value;
-    if (demo) {
-      const digest = Array.from(
-        new Uint8Array(
-          await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin)),
-        ),
-        (v) => v.toString(16).padStart(2, "0"),
-      ).join("");
-      if (
-        digest !==
-        "77af778b51abd4a3c51c5ddd97204a9c3ae614ebccb75a606c3b6865aed6744e"
-      )
-        return show("form p[role=alert]", "Incorrect passcode.");
-      $("form").hidden = true;
-      return poll();
-    }
-    await api("/login", { key: $("#device").value.trim(), pin });
-    location.reload();
-  } catch (r) {
-    show(
-      "form p[role=alert]",
-      r.status === 429
+    const key = $("#device").value.trim();
+    await api("/login", { key, pin, ticket });
+    ticket = null;
+    $("#device").value = "";
+    location.replace("/");
+  } catch (error) {
+    ticket = null;
+    locked(
+      error.status === 429
         ? "Try again in a minute."
-        : "Could not sign in. Check your key and connection.",
+        : "Sign-in failed. Check your password and pairing key.",
     );
+    if (!paired) $("#pair").hidden = false;
+  } finally {
+    $("#unlock").disabled = false;
   }
+}
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  login();
 };
 $("#out").onclick = async () => {
-  if (demo) return location.reload();
   document.body.hidden = true;
   try {
     await api("/logout", {});
@@ -261,54 +266,14 @@ for (const [i, b] of document.querySelectorAll("#ranges button").entries())
 let nextSync = 0;
 async function poll() {
   try {
-    if (demo) {
-      const now = Date.now(),
-        t = Math.floor(now / 5000) * 5000;
-      const rows = Array.from({ length: 720 }, (_, i) => {
-        const k = t / 5000 - 719 + i;
-        return {
-          t: k * 5000,
-          bpm: Math.round(
-            74 +
-              6 * Math.sin(k / 11) +
-              3 * Math.cos(k / 3) +
-              2 * Math.sin(k * 9) +
-              16 * Math.max(0, Math.cos(k / 19)),
-          ),
-        };
-      });
-      state = {
-        now,
-        rows,
-        last: t,
-        location: {
-          lat: 40.758 + 0.0014 * Math.sin(t / 35000),
-          lon: -73.9855 + 0.0014 * Math.cos(t / 35000),
-          accuracy: 14,
-          t,
-        },
-      };
-      $("#demo").hidden = false;
-      summary({
-        status: "Sample data",
-        sleep: 458,
-        recovery: 84,
-        strain: 9.2,
-        rest: 57,
-        hrv: 64,
-        oxygen: 98,
-        sleepAt: t,
-        recoveryAt: t,
-        strainAt: t,
-      });
-    } else state = await api("/api/pulse");
+    state = await api("/api/pulse");
     online = true;
     expires = Date.now() + 15000;
     offset = state.now - Date.now();
     $("main").hidden = false;
     $("#out").hidden = false;
     render();
-    if (!demo && Date.now() > nextSync) {
+    if (Date.now() > nextSync) {
       nextSync = Date.now() + 300000;
       api("/api/summary")
         .then(summary)
@@ -320,9 +285,8 @@ async function poll() {
       state = null;
       updateMap(null);
       $("main").hidden = $("#out").hidden = true;
-      $("form").hidden = false;
-      if (r.status !== 401)
-        show("form p[role=alert]", "Server unavailable. Reload to retry.");
+      if (r.status === 401) return begin();
+      locked("Server unavailable. Reload to retry.");
       return;
     }
     render();
@@ -334,51 +298,26 @@ addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
 setInterval(render, 1000);
-if (demo) {
-  $("form").hidden = false;
-  $("#gateway").hidden = !gateway;
-  $("form button:not([type])").textContent = "Open preview";
-  if (gateway) {
-    const host = $("#host");
-    host.value = localStorage.getItem("billuHost") || "";
-    $("#go").onclick = () => {
-      try {
-        const u = new URL(host.value.trim());
-        if (
-          u.protocol !== "https:" ||
-          u.username ||
-          u.password ||
-          u.pathname !== "/" ||
-          u.search ||
-          u.hash ||
-          u.origin === location.origin
-        )
-          throw Error();
-        localStorage.setItem("billuHost", u.origin);
-        location.assign(u.origin);
-      } catch {
-        show("form p[role=alert]", "Enter your HTTPS server address without a path.");
-      }
-    };
-    host.onkeydown = (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        $("#go").click();
-      }
-    };
+
+$("#forget").onclick = async () => {
+  await api("/forget", {});
+  location.reload();
+};
+async function begin() {
+  try {
+    paired = (await api("/paired")).paired;
+    locked();
+    if (paired) return login();
+    $("#pair").hidden = false;
+    show("#message", "Pair this browser");
+    show("#unlock", "Pair and open");
+    show(
+      "form p[role=alert]",
+      "Use the private VIEW_KEY from Render on this device.",
+    );
+  } catch {
+    locked("Server unavailable. Reload to retry.");
   }
-} else {
-  $("#forget").onclick = async () => {
-    await api("/forget", {});
-    location.reload();
-  };
-  api("/paired")
-    .then(({ paired }) => {
-      $("#pair").hidden = paired;
-      $("#forget").hidden = !paired;
-    })
-    .catch(() => {
-      $("#pair").hidden = false;
-    });
-  poll();
 }
+if (ticket) begin();
+else poll();
