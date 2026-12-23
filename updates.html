@@ -12,11 +12,11 @@
     /* ── Reset ── */
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-    html { cursor: url('assets/mousecursor.png'), default; }
+    html { cursor: url('assets/mousecursor.png') 4 4, default; }
     a, button, input, select, textarea, [role="button"],
     .taskbar-tab, .xp-btn, .xp-nav-btn, .xp-start,
     .exp-cat-link {
-      cursor: url('assets/cursorselect.png'), pointer;
+      cursor: url('assets/cursorselect.png') 4 3, pointer;
     }
 
     html, body {
@@ -282,7 +282,7 @@
       display: flex; align-items: center; gap: 6px;
       white-space: nowrap; overflow: hidden; letter-spacing: 0.3px;
     }
-    .taskbar-tab { cursor: pointer; }
+    .taskbar-tab { cursor: url('assets/cursorselect.png') 4 3, pointer; }
     .taskbar-tab:hover { background: #5a9aff; }
     .taskbar-tab.active { background: #1a52c4; border-top-color: #0d35a0; box-shadow: inset 0 2px 4px rgba(0,0,0,0.35); }
     .taskbar-tab.active:hover { background: #1a52c4; }
@@ -480,7 +480,7 @@
       font-weight: bold;
       color: #0033BB;
       text-decoration: none;
-      cursor: url('assets/cursorselect.png'), pointer;
+      cursor: url('assets/cursorselect.png') 4 3, pointer;
     }
     .exp-view-link:hover { color: #001a88; text-decoration: underline; }
 
@@ -513,7 +513,7 @@
     }
 
     /* Cards are clickable */
-    .exp-card { cursor: url('assets/cursorselect.png'), pointer; }
+    .exp-card { cursor: url('assets/cursorselect.png') 4 3, pointer; }
     .exp-card:hover { background: #F0F4F7; }
     .exp-card:hover .exp-card-logo { border-color: #4478c8; }
 
@@ -549,7 +549,7 @@
       border-bottom: 1px solid #7a0000; border-right: 1px solid #7a0000;
       color: #fff; font-size: 11px; font-weight: bold;
       display: flex; align-items: center; justify-content: center;
-      cursor: url('assets/cursorselect.png'), pointer; flex-shrink: 0;
+      cursor: url('assets/cursorselect.png') 4 3, pointer; flex-shrink: 0;
     }
     .popup-body { padding: 10px; display: flex; gap: 10px; overflow-y: auto; }
     .popup-thumb-wrap {
@@ -660,7 +660,7 @@
       padding: 14px 16px;
       font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
       color: #0f1419;
-      cursor: url('assets/cursorselect.png'), pointer;
+      cursor: url('assets/cursorselect.png') 4 3, pointer;
       transition: box-shadow .12s ease, transform .12s ease;
     }
     .post:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.18); transform: translateY(-1px); }
@@ -714,7 +714,7 @@
     }
     .post-link {
       color: #1d9bf0; text-decoration: none; font-weight: 600;
-      cursor: url('assets/cursorselect.png'), pointer;
+      cursor: url('assets/cursorselect.png') 4 3, pointer;
     }
     .post-link:hover { text-decoration: underline; }
 

@@ -12,11 +12,11 @@
     /* ── Reset ── */
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-    html { cursor: url('assets/mousecursor.png'), default; }
+    html { cursor: url('assets/mousecursor.png') 4 4, default; }
     a, button, input, select, textarea, [role="button"],
     .taskbar-tab, .xp-btn, .xp-nav-btn, .xp-start,
     .exp-cat-link {
-      cursor: url('assets/cursorselect.png'), pointer;
+      cursor: url('assets/cursorselect.png') 4 3, pointer;
     }
 
     html, body {
@@ -282,7 +282,7 @@
       display: flex; align-items: center; gap: 6px;
       white-space: nowrap; overflow: hidden; letter-spacing: 0.3px;
     }
-    .taskbar-tab { cursor: pointer; }
+    .taskbar-tab { cursor: url('assets/cursorselect.png') 4 3, pointer; }
     .taskbar-tab:hover { background: #5a9aff; }
     .taskbar-tab.active { background: #1a52c4; border-top-color: #0d35a0; box-shadow: inset 0 2px 4px rgba(0,0,0,0.35); }
     .taskbar-tab.active:hover { background: #1a52c4; }
@@ -365,11 +365,17 @@
     }
     .exp-cat-link:hover { text-decoration: underline; }
     .exp-cat-link.is-active { color: #001a88; }
-    .exp-cat-link.is-active::before {
-      content: '■';
-      color: #cc0000;
-      font-size: 7px;
-      flex-shrink: 0;
+    .exp-cat-link {
+      position: relative;
+      padding-left: 21px;
+    }
+    .exp-cat-link.is-active:not(:has(.exp-cat-caret))::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      width: 4px;
+      height: 4px;
+      background: #cc0000;
     }
 
     /* ── RIGHT: Main experience grid ── */
@@ -464,7 +470,7 @@
       font-weight: bold;
       color: #0033BB;
       text-decoration: none;
-      cursor: url('assets/cursorselect.png'), pointer;
+      cursor: url('assets/cursorselect.png') 4 3, pointer;
     }
     .exp-view-link:hover { color: #001a88; text-decoration: underline; }
 
@@ -497,7 +503,7 @@
     }
 
     /* Cards are clickable */
-    .exp-card { cursor: url('assets/cursorselect.png'), pointer; }
+    .exp-card { cursor: url('assets/cursorselect.png') 4 3, pointer; }
     .exp-card:hover { background: #F0F4F7; }
     .exp-card:hover .exp-card-logo { border-color: #4478c8; }
 
@@ -514,7 +520,7 @@
       font-weight: bold;
       color: #0033BB;
       text-decoration: none;
-      cursor: url('assets/cursorselect.png'), pointer;
+      cursor: url('assets/cursorselect.png') 4 3, pointer;
     }
     .exp-view-link:hover { color: #001a88; text-decoration: underline; }
 
@@ -547,7 +553,7 @@
       border-bottom: 1px solid #7a0000; border-right: 1px solid #7a0000;
       color: #fff; font-size: 11px; font-weight: bold;
       display: flex; align-items: center; justify-content: center;
-      cursor: url('assets/cursorselect.png'), pointer; flex-shrink: 0;
+      cursor: url('assets/cursorselect.png') 4 3, pointer; flex-shrink: 0;
     }
     .popup-body { padding: 10px; display: flex; gap: 10px; overflow-y: auto; }
     .popup-thumb-wrap {
