@@ -112,11 +112,11 @@ def parse(raw):
         if low.startswith("anything without"):  # the legend, not an entry
             continue
         if mode == "w":
-            m = re.match(r"^(.*?)\s*-\s*(\d+)\s*/\s*10\s*$", l)
+            m = re.match(r"^(.*?)\s*-\s*(\d+(?:\.\d+)?)\s*/\s*10\s*$", l)
             if not m:
                 print("  ! skipping unparsed watched line: " + l)
                 continue
-            title, score = m.group(1), int(m.group(2))
+            title, score = m.group(1), float(m.group(2))
             d = re.search(r"\*\*dropped(?:\s*(s\d+))?\*\*", title, re.I)
             season = (d.group(1) or "").upper() if d else ""
             title = re.sub(r"\*\*dropped(?:\s*s\d+)?\*\*", "", title, flags=re.I)
@@ -220,7 +220,7 @@ def render(watched, todo, aliases):
         e = resolve(name, aliases)
         if not e:
             continue
-        role = "My Score: %d/10" % score
+        role = "My Score: %g/10" % score
         if dropped:
             role += " (Dropped%s)" % ((" " + season) if season else "")
         rows.append((score, i, esc(e["title"]), role, ensure_art(e)))

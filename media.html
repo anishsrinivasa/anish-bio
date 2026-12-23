@@ -634,6 +634,8 @@
       .slot-title, .exp-browse-header, .exp-main-header { font-size: 11px; padding: 4px 6px; white-space: normal; }
     }
 
+    .exp-card[data-cat="languages"] .exp-card-logo { aspect-ratio: 4 / 3; }
+    .exp-card[data-cat="books"] .exp-card-logo img { object-fit: contain; }
     .exp-card[data-cat="music"] .exp-card-logo,
     .exp-card[data-cat="ramen"] .exp-card-logo { aspect-ratio: 1 / 1; }
 
@@ -725,13 +727,19 @@
           <div class="exp-browse-header">Browse</div>
           <div class="exp-category-list">
 
-            <!-- Anime group -->
-            <a class="exp-cat-link is-active is-open" href="#" data-cat="anime">
-              <span class="exp-cat-caret">▸</span>Anime
+            <!-- Books (no sub-categories) -->
+            <a class="exp-cat-link is-active" href="#" data-cat="books">Books</a>
+
+            <a class="exp-cat-link" href="#" data-cat="languages">Languages</a>
+
+            <!-- Ramen group -->
+            <a class="exp-cat-link" href="#" data-cat="ramen">
+              <span class="exp-cat-caret">▸</span>Ramen
             </a>
-            <div class="exp-subcat-list is-open" data-parent="anime">
-              <a class="exp-subcat-link" href="#" data-sub="watched">Watched</a>
-              <a class="exp-subcat-link" href="#" data-sub="upnext">Up Next</a>
+            <div class="exp-subcat-list" data-parent="ramen">
+              <a class="exp-subcat-link" href="#" data-sub="ramen-sf">SF</a>
+              <a class="exp-subcat-link" href="#" data-sub="ramen-dc">DC</a>
+              <a class="exp-subcat-link" href="#" data-sub="ramen-nyc">NYC</a>
             </div>
 
             <!-- Music group -->
@@ -746,25 +754,21 @@
               <!-- SPOTIFY:SUBTABS:END -->
             </div>
 
-            <!-- Ramen group -->
-            <a class="exp-cat-link" href="#" data-cat="ramen">
-              <span class="exp-cat-caret">▸</span>Ramen
+            <!-- Anime group -->
+            <a class="exp-cat-link" href="#" data-cat="anime">
+              <span class="exp-cat-caret">▸</span>Anime
             </a>
-            <div class="exp-subcat-list" data-parent="ramen">
-              <a class="exp-subcat-link" href="#" data-sub="ramen-sf">SF</a>
-              <a class="exp-subcat-link" href="#" data-sub="ramen-dc">DC</a>
-              <a class="exp-subcat-link" href="#" data-sub="ramen-nyc">NYC</a>
+            <div class="exp-subcat-list" data-parent="anime">
+              <a class="exp-subcat-link" href="#" data-sub="watched">Watched</a>
+              <a class="exp-subcat-link" href="#" data-sub="upnext">Up Next</a>
             </div>
-
-            <!-- Non-Slop Books (no sub-categories) -->
-            <a class="exp-cat-link" href="#" data-cat="books">Non-Slop Books</a>
 
           </div>
         </div>
 
         <!-- RIGHT: Experience card grid -->
         <div class="exp-main">
-          <div class="exp-main-header" id="media-header">Watch History</div>
+          <div class="exp-main-header" id="media-header">Read History</div>
           <div class="exp-card-list">
 
             <!-- ANIME:CARDS:START -->
@@ -924,6 +928,24 @@
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="watched"
+                 data-thumb="assets/media/cyberpunk-edgerunners.jpg"
+                 data-org="Cyberpunk: Edgerunners" data-role="My Score: 9/10"
+                 data-desc="My Score: 9/10">
+              <div class="exp-card-logo"><img src="assets/media/cyberpunk-edgerunners.jpg" alt="Cyberpunk: Edgerunners"></div>
+              <div class="exp-org">Cyberpunk: Edgerunners</div>
+              <div class="exp-role">My Score: 9/10</div>
+            </div>
+
+            <div class="exp-card" data-cat="anime" data-sub="watched"
+                 data-thumb="assets/media/sword-art-online.jpg"
+                 data-org="Sword Art Online" data-role="My Score: 8.5/10"
+                 data-desc="My Score: 8.5/10">
+              <div class="exp-card-logo"><img src="assets/media/sword-art-online.jpg" alt="Sword Art Online"></div>
+              <div class="exp-org">Sword Art Online</div>
+              <div class="exp-role">My Score: 8.5/10</div>
+            </div>
+
+            <div class="exp-card" data-cat="anime" data-sub="watched"
                  data-thumb="assets/media/oshi-no-ko.jpg"
                  data-org="OSHI NO KO" data-role="My Score: 8/10"
                  data-desc="My Score: 8/10">
@@ -948,15 +970,6 @@
               <div class="exp-card-logo"><img src="assets/media/the-apothecary-diaries.jpg" alt="The Apothecary Diaries"></div>
               <div class="exp-org">The Apothecary Diaries</div>
               <div class="exp-role">My Score: 8/10</div>
-            </div>
-
-            <div class="exp-card" data-cat="anime" data-sub="watched"
-                 data-thumb="assets/media/toradora.jpg"
-                 data-org="Toradora!" data-role="My Score: 8/10 (Dropped)"
-                 data-desc="My Score: 8/10 (Dropped)">
-              <div class="exp-card-logo"><img src="assets/media/toradora.jpg" alt="Toradora!"></div>
-              <div class="exp-org">Toradora!</div>
-              <div class="exp-role">My Score: 8/10 (Dropped)</div>
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="watched"
@@ -993,6 +1006,15 @@
               <div class="exp-card-logo"><img src="assets/media/5-centimeters-per-second.jpg" alt="5 Centimeters per Second"></div>
               <div class="exp-org">5 Centimeters per Second</div>
               <div class="exp-role">My Score: 8/10</div>
+            </div>
+
+            <div class="exp-card" data-cat="anime" data-sub="watched"
+                 data-thumb="assets/media/can-a-boy-girl-friendship-survive.jpg"
+                 data-org="Can a Boy-Girl Friendship Survive?" data-role="My Score: 7.5/10"
+                 data-desc="My Score: 7.5/10">
+              <div class="exp-card-logo"><img src="assets/media/can-a-boy-girl-friendship-survive.jpg" alt="Can a Boy-Girl Friendship Survive?"></div>
+              <div class="exp-org">Can a Boy-Girl Friendship Survive?</div>
+              <div class="exp-role">My Score: 7.5/10</div>
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="watched"
@@ -1095,6 +1117,15 @@
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="watched"
+                 data-thumb="assets/media/toradora.jpg"
+                 data-org="Toradora!" data-role="My Score: 6.5/10 (Dropped)"
+                 data-desc="My Score: 6.5/10 (Dropped)">
+              <div class="exp-card-logo"><img src="assets/media/toradora.jpg" alt="Toradora!"></div>
+              <div class="exp-org">Toradora!</div>
+              <div class="exp-role">My Score: 6.5/10 (Dropped)</div>
+            </div>
+
+            <div class="exp-card" data-cat="anime" data-sub="watched"
                  data-thumb="assets/media/my-dress-up-darling.jpg"
                  data-org="My Dress-Up Darling" data-role="My Score: 6/10 (Dropped S2)"
                  data-desc="My Score: 6/10 (Dropped S2)">
@@ -1173,6 +1204,33 @@
               <div class="exp-card-logo"><img src="assets/media/bakugan-battle-brawlers.jpg" alt="Bakugan Battle Brawlers"></div>
               <div class="exp-org">Bakugan Battle Brawlers</div>
               <div class="exp-role">My Score: 6/10</div>
+            </div>
+
+            <div class="exp-card" data-cat="anime" data-sub="watched"
+                 data-thumb="assets/media/a-silent-voice.jpg"
+                 data-org="A Silent Voice" data-role="My Score: 6/10"
+                 data-desc="My Score: 6/10">
+              <div class="exp-card-logo"><img src="assets/media/a-silent-voice.jpg" alt="A Silent Voice"></div>
+              <div class="exp-org">A Silent Voice</div>
+              <div class="exp-role">My Score: 6/10</div>
+            </div>
+
+            <div class="exp-card" data-cat="anime" data-sub="watched"
+                 data-thumb="assets/media/the-quintessential-quintuplets.jpg"
+                 data-org="The Quintessential Quintuplets" data-role="My Score: 6/10 (Dropped)"
+                 data-desc="My Score: 6/10 (Dropped)">
+              <div class="exp-card-logo"><img src="assets/media/the-quintessential-quintuplets.jpg" alt="The Quintessential Quintuplets"></div>
+              <div class="exp-org">The Quintessential Quintuplets</div>
+              <div class="exp-role">My Score: 6/10 (Dropped)</div>
+            </div>
+
+            <div class="exp-card" data-cat="anime" data-sub="watched"
+                 data-thumb="assets/media/love-unseen-beneath-the-clear-night-sky.jpg"
+                 data-org="Love Unseen Beneath the Clear Night Sky" data-role="My Score: 6/10 (Dropped)"
+                 data-desc="My Score: 6/10 (Dropped)">
+              <div class="exp-card-logo"><img src="assets/media/love-unseen-beneath-the-clear-night-sky.jpg" alt="Love Unseen Beneath the Clear Night Sky"></div>
+              <div class="exp-org">Love Unseen Beneath the Clear Night Sky</div>
+              <div class="exp-role">My Score: 6/10 (Dropped)</div>
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="watched"
@@ -1322,15 +1380,6 @@
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="upnext"
-                 data-thumb="assets/media/a-silent-voice.jpg"
-                 data-org="A Silent Voice" data-role="Up Next"
-                 data-desc="Up Next">
-              <div class="exp-card-logo"><img src="assets/media/a-silent-voice.jpg" alt="A Silent Voice"></div>
-              <div class="exp-org">A Silent Voice</div>
-              <div class="exp-role">Up Next</div>
-            </div>
-
-            <div class="exp-card" data-cat="anime" data-sub="upnext"
                  data-thumb="assets/media/monster.jpg"
                  data-org="Monster" data-role="Up Next"
                  data-desc="Up Next">
@@ -1399,15 +1448,6 @@
                  data-desc="Up Next">
               <div class="exp-card-logo"><img src="assets/media/that-time-i-got-reincarnated-as-a-slime.jpg" alt="That Time I Got Reincarnated as a Slime"></div>
               <div class="exp-org">That Time I Got Reincarnated as a Slime</div>
-              <div class="exp-role">Up Next</div>
-            </div>
-
-            <div class="exp-card" data-cat="anime" data-sub="upnext"
-                 data-thumb="assets/media/sword-art-online.jpg"
-                 data-org="Sword Art Online" data-role="Up Next"
-                 data-desc="Up Next">
-              <div class="exp-card-logo"><img src="assets/media/sword-art-online.jpg" alt="Sword Art Online"></div>
-              <div class="exp-org">Sword Art Online</div>
               <div class="exp-role">Up Next</div>
             </div>
 
@@ -1592,15 +1632,6 @@
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="upnext"
-                 data-thumb="assets/media/cyberpunk-edgerunners.jpg"
-                 data-org="Cyberpunk: Edgerunners" data-role="Up Next"
-                 data-desc="Up Next">
-              <div class="exp-card-logo"><img src="assets/media/cyberpunk-edgerunners.jpg" alt="Cyberpunk: Edgerunners"></div>
-              <div class="exp-org">Cyberpunk: Edgerunners</div>
-              <div class="exp-role">Up Next</div>
-            </div>
-
-            <div class="exp-card" data-cat="anime" data-sub="upnext"
                  data-thumb="assets/media/the-eminence-in-shadow.jpg"
                  data-org="The Eminence in Shadow" data-role="Up Next"
                  data-desc="Up Next">
@@ -1615,15 +1646,6 @@
                  data-desc="Up Next">
               <div class="exp-card-logo"><img src="assets/media/mob-psycho-100.jpg" alt="Mob Psycho 100"></div>
               <div class="exp-org">Mob Psycho 100</div>
-              <div class="exp-role">Up Next</div>
-            </div>
-
-            <div class="exp-card" data-cat="anime" data-sub="upnext"
-                 data-thumb="assets/media/can-a-boy-girl-friendship-survive.jpg"
-                 data-org="Can a Boy-Girl Friendship Survive?" data-role="Up Next"
-                 data-desc="Up Next">
-              <div class="exp-card-logo"><img src="assets/media/can-a-boy-girl-friendship-survive.jpg" alt="Can a Boy-Girl Friendship Survive?"></div>
-              <div class="exp-org">Can a Boy-Girl Friendship Survive?</div>
               <div class="exp-role">Up Next</div>
             </div>
 
@@ -1646,15 +1668,6 @@
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="upnext"
-                 data-thumb="assets/media/the-quintessential-quintuplets.jpg"
-                 data-org="The Quintessential Quintuplets" data-role="Up Next"
-                 data-desc="Up Next">
-              <div class="exp-card-logo"><img src="assets/media/the-quintessential-quintuplets.jpg" alt="The Quintessential Quintuplets"></div>
-              <div class="exp-org">The Quintessential Quintuplets</div>
-              <div class="exp-role">Up Next</div>
-            </div>
-
-            <div class="exp-card" data-cat="anime" data-sub="upnext"
                  data-thumb="assets/media/higehiro-after-being-rejected-i-shaved-and-took-in.jpg"
                  data-org="Higehiro: After Being Rejected, I Shaved and Took in a High School Runaway" data-role="Up Next"
                  data-desc="Up Next">
@@ -1664,13 +1677,14 @@
             </div>
 
             <div class="exp-card" data-cat="anime" data-sub="upnext"
-                 data-thumb="assets/media/love-unseen-beneath-the-clear-night-sky.jpg"
-                 data-org="Love Unseen Beneath the Clear Night Sky" data-role="Up Next"
+                 data-thumb="assets/media/fate-series.jpg"
+                 data-org="Fate Series" data-role="Up Next"
                  data-desc="Up Next">
-              <div class="exp-card-logo"><img src="assets/media/love-unseen-beneath-the-clear-night-sky.jpg" alt="Love Unseen Beneath the Clear Night Sky"></div>
-              <div class="exp-org">Love Unseen Beneath the Clear Night Sky</div>
+              <div class="exp-card-logo"><img src="assets/media/fate-series.jpg" alt="Fate Series"></div>
+              <div class="exp-org">Fate Series</div>
               <div class="exp-role">Up Next</div>
             </div>
+
             <!-- ANIME:CARDS:END -->
 
             <!-- SPOTIFY:CARDS:START -->
@@ -4860,7 +4874,72 @@
               <div class="exp-visits">Union Sq, Times Sq &amp; more</div>
             </div>
 
-            <!-- ══ NON-SLOP BOOKS — Columbia Core first, then the rest ══ -->
+            <!-- ══ LANGUAGES ══ -->
+
+            <div class="exp-card" data-cat="languages" data-sub="fluent"
+                 data-thumb="assets/languages/tamil.png"
+                 data-org="Tamil" data-role="Languages · Fluent"
+                 data-desc="Fluent. 15 years of proficiency. Word on the card: அன்பு (anbu) — love.">
+              <div class="exp-card-logo"><img src="assets/languages/tamil.png" alt="Tamil"></div>
+              <div class="exp-org">Tamil</div>
+              <div class="exp-role">Fluent · 15 years of proficiency</div>
+            </div>
+
+            <div class="exp-card" data-cat="languages" data-sub="fluent"
+                 data-thumb="assets/languages/sanskrit.png"
+                 data-org="Sanskrit" data-role="Languages · Fluent"
+                 data-desc="Fluent. 11 years of proficiency. Word on the card: धर्म (dharma) — duty, righteous order.">
+              <div class="exp-card-logo"><img src="assets/languages/sanskrit.png" alt="Sanskrit"></div>
+              <div class="exp-org">Sanskrit</div>
+              <div class="exp-role">Fluent · 11 years of proficiency</div>
+            </div>
+
+            <div class="exp-card" data-cat="languages" data-sub="fluent"
+                 data-thumb="assets/languages/english.png"
+                 data-org="English" data-role="Languages · Fluent"
+                 data-desc="Fluent. 20 years of proficiency. Word on the card: serendipity — a happy accident.">
+              <div class="exp-card-logo"><img src="assets/languages/english.png" alt="English"></div>
+              <div class="exp-org">English</div>
+              <div class="exp-role">Fluent · 20 years of proficiency</div>
+            </div>
+
+            <div class="exp-card" data-cat="languages" data-sub="fluent"
+                 data-thumb="assets/languages/hindi.png"
+                 data-org="Hindi" data-role="Languages · Fluent"
+                 data-desc="Fluent. 6 years of proficiency. Word on the card: जुगाड़ (jugaad) — a clever fix.">
+              <div class="exp-card-logo"><img src="assets/languages/hindi.png" alt="Hindi"></div>
+              <div class="exp-org">Hindi</div>
+              <div class="exp-role">Fluent · 6 years of proficiency</div>
+            </div>
+
+            <div class="exp-card" data-cat="languages" data-sub="in-progress"
+                 data-thumb="assets/languages/spanish.png"
+                 data-org="Spanish" data-role="Languages · In Progress"
+                 data-desc="In Progress. Currently studying. Word on the card: sobremesa — lingering at the table after a meal.">
+              <div class="exp-card-logo"><img src="assets/languages/spanish.png" alt="Spanish"></div>
+              <div class="exp-org">Spanish</div>
+              <div class="exp-role">In Progress</div>
+            </div>
+
+            <div class="exp-card" data-cat="languages" data-sub="up-next"
+                 data-thumb="assets/languages/japanese.png"
+                 data-org="Japanese" data-role="Languages · Up Next"
+                 data-desc="Up Next. Word on the card: 木漏れ日 (komorebi) — sunlight through the trees.">
+              <div class="exp-card-logo"><img src="assets/languages/japanese.png" alt="Japanese"></div>
+              <div class="exp-org">Japanese</div>
+              <div class="exp-role">Up Next</div>
+            </div>
+
+            <div class="exp-card" data-cat="languages" data-sub="up-next"
+                 data-thumb="assets/languages/chinese.png"
+                 data-org="Chinese" data-role="Languages · Up Next"
+                 data-desc="Up Next. Word on the card: 缘分 (yuánfèn) — a fated connection.">
+              <div class="exp-card-logo"><img src="assets/languages/chinese.png" alt="Chinese"></div>
+              <div class="exp-org">Chinese</div>
+              <div class="exp-role">Up Next</div>
+            </div>
+
+            <!-- ══ BOOKS — Columbia Core first, then the rest ══ -->
 
             <div class="exp-card" data-cat="books"
                  data-thumb="assets/books/the-exaltation-of-inanna.jpg"
@@ -6158,7 +6237,7 @@
   }
 
   // Header reflects the active top-level category
-  const HEADERS = { music: 'Listen History', ramen: 'Eat History', books: 'Read History' };
+  const HEADERS = { music: 'Listen History', ramen: 'Eat History', books: 'Read History', languages: 'Languages' };
   function setHeader(cat) {
     const h = document.getElementById('media-header');
     if (h) h.textContent = HEADERS[cat] || 'Watch History';
@@ -6194,9 +6273,9 @@
     });
   });
 
-  // Default view — Anime
-  filterCards('cat', 'anime');
-  setHeader('anime');
+  // Default view — Books
+  filterCards('cat', 'books');
+  setHeader('books');
 
   // ── NAV BUTTONS ──
   document.getElementById('btn-back').onclick = () => history.back();
