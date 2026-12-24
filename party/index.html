@@ -66,6 +66,7 @@ button:disabled{opacity:.62;cursor:default}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head>
 <body><button id="mute" aria-label="Toggle sound">🔊</button><main></main><div id="ghost"></div><div id="status" role="status"></div>
+<script async src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js" integrity="sha384-Bi12oAdYr14AFkifhhBlMiJVpDvueq9uEXPV1B+vtGzvngGIdSIi/k4kDG+YDnyY" crossorigin="anonymous"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
 <script>
 const $=q=>document.querySelector(q), main=$('main')
@@ -88,42 +89,26 @@ main.innerHTML=mascot+`<h1>ROLL CALL!</h1><small>Sushi party · 2–30 chefs</sm
 ${invite?'':'<button data-a="host">Host a party</button><p>or join a kitchen</p>'}
 <div class="row"><input id="code" aria-label="Room code" value="${invite}" placeholder="CODE" maxlength="6"><button class="mint" data-a="join">Join party</button></div></section>
 <button class="link" data-a="practice">Practice solo</button>
-<p>Slide ingredients onto matching tickets.<br>Serve the most rolls in 90 seconds!</p>`
+<p>Use a nickname. Backup connections use an encrypted public relay.<br>Slide ingredients onto matching tickets.<br>Serve the most rolls in 90 seconds!</p>`
 }
-function fail(msg){clearTimeout(connecting);connecting=null;const old=peer;peer=null;old?.destroy();host=false;clearInterval(timer);main.className='';home();toast(msg)}
-function launch(mode){
+function fail(msg){attempt++;bridge?.stop();bridge=null;const nickname=lastName;clearTimeout(connecting);connecting=null;const old=peer;peer=null;old?.destroy();host=false;clearInterval(timer);main.className='';home();$('#name').value=nickname;$('#code').value=room;toast(msg)}
+let lastName;function launch(mode){
 const name=$('#name').value.trim().slice(0,16)||'Chef'
-solo=mode==='practice';host=mode!=='join'
+lastName=name;solo=mode==='practice';host=mode!=='join'
 room=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''):$('#code').value.trim().toUpperCase()
 if(!host&&!/^[A-Z2-9]{6}$/.test(room))return toast('Enter a six-character code')
 if(host){players=[{name}];phase='lobby';tables=[]}
 if(solo)return start()
-if(!window.Peer)return toast('Network library unavailable. Retry or practice solo.')
-main.innerHTML=mascot+'<h2>Connecting…</h2><button data-a="exit">Cancel</button>'
-const id='rollcall-v2-'+room
-const p=peer=host?new Peer(id):new Peer(crypto.randomUUID())
-connecting=setTimeout(()=>fail('Couldn’t connect. Check the code and network.'),18000)
-p.on('error',e=>{
- if(p!==peer||p.destroyed)return
- if(connecting)fail(e.type==='peer-unavailable'?'Room unavailable. Check the code.':'Connection failed. Try again.')
- else toast('Network issue. Check your connection.')
-})
-p.on('disconnected',()=>{if(!p.destroyed&&p===peer)setTimeout(()=>{if(p.disconnected&&!p.destroyed)p.reconnect()},1200)})
-p.on('open',()=>{
- if(!connecting)return
- if(host){clearTimeout(connecting);connecting=null;sync();return}
- conn=p.connect(id,{reliable:true,serialization:'json'})
- conn.on('open',()=>conn.send({name}))
- conn.on('data',v=>{
- if(peer!==p)return
+connectRoom(name)
+}
+let bridge,attempt=0
+function ready(){clearTimeout(connecting);connecting=null}
+function receive(v){
  if(v.error)return fail(String(v.error))
  if(!validView(v))return
- clearTimeout(connecting);connecting=null;render(v)
- })
- conn.on('close',()=>{if(peer===p&&!p.destroyed)fail('Connection closed. Join again between rounds.')})
-})
-p.on('connection',c=>{
- if(!host){c.on('open',()=>c.close());return}
+ ready();render(v)
+}
+function accept(c){
  let player
  c.on('data',d=>{
  if(!player){
@@ -140,7 +125,116 @@ p.on('connection',c=>{
  if(phase==='play')assign(player.team)
  sync()
  })
-})
+}
+// A room-specific key encrypts fallback traffic. The broker sees random topics.
+async function relay(n,name){
+ const enc=new TextEncoder(),dec=new TextDecoder(),sub=crypto.subtle
+ const seed=await sub.importKey('raw',enc.encode(room),'PBKDF2',false,['deriveBits'])
+ const bits=await sub.deriveBits({name:'PBKDF2',salt:enc.encode('rollcall-party-v3'),iterations:180000,hash:'SHA-256'},seed,384)
+ const prefix='roll3/'+Array.from(new Uint8Array(bits,32),x=>x.toString(16).padStart(2,'0')).join('')+'/'
+ const key=await sub.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt'])
+ for(let i=0;!window.mqtt&&i<70&&n===attempt;i++)await new Promise(r=>setTimeout(r,150))
+ if(n!==attempt||!window.mqtt||(!host&&!connecting))return
+ const server=host,me=server?'host':crypto.randomUUID(),links=new Map()
+ const bus=mqtt.connect('wss://public.cloud.shiftr.io',{username:'public',password:'public',connectTimeout:15000,reconnectPeriod:1600,keepalive:20,queueQoSZero:false})
+ let alive=true,last=Date.now(),joined=false,chain=Promise.resolve(),inbox=Promise.resolve(),seq=0,lastSeq=0
+ const stop=()=>{if(!alive)return;alive=false;clearInterval(beat);bus.end(true)}
+ const emit=(to,data)=>{
+ if(!alive||!bus.connected)return
+ const payload=enc.encode(JSON.stringify({from:me,seq:++seq,time:Date.now(),data}))
+ chain=chain.then(async()=>{
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const cipher=await sub.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(to)},key,payload)
+ if(alive&&bus.connected)bus.publish(prefix+to,new Uint8Array([...iv,...new Uint8Array(cipher)]))
+ }).catch(()=>{})
+ }
+ function link(id){
+ const handlers={}
+ const c={open:true,last:Date.now(),seq:0,on:(k,f)=>handlers[k]=f,send:d=>emit(id,d),close:()=>{links.delete(id);c.open=false;handlers.close?.()},read:d=>handlers.data?.(d)}
+ links.set(id,c);accept(c);return c
+ }
+ const hello=()=>emit('host',{name})
+ const beat=setInterval(()=>{
+ if(server){
+ for(const [id,c] of links)if(Date.now()-c.last>26000)c.close()
+ }else if(!joined)hello()
+ else if(Date.now()-last>28000)fail('Lost the host. Check that their game is open.')
+ else emit('host',{ping:true})
+ },4000)
+ bridge={stop,leave:()=>{if(!server&&joined)emit('host',{leave:true})}}
+ bus.on('error',()=>{})
+ bus.on('connect',()=>bus.subscribe(prefix+me,(err,grants)=>{
+ if(!alive||err||grants?.[0]?.qos===128)return
+ if(server){if(connecting){ready();sync()}}
+ else {if(!joined&&connecting){const old=peer;peer=null;old?.destroy()}hello()}
+ }))
+ bus.on('message',(topic,buf)=>{
+ if(!alive||topic!==prefix+me||buf.length>16000||buf.length<29)return
+ inbox=inbox.then(async()=>{
+ const raw=await sub.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:enc.encode(me)},key,buf.slice(12))
+ const {from,seq:s,time,data}=JSON.parse(dec.decode(raw))
+ if(!alive||!Number.isSafeInteger(s)||Math.abs(Date.now()-time)>300000)return
+ if(server){
+ if(!/^[a-f0-9-]{36}$/.test(from))return
+ let c=links.get(from)
+ if(!c){if(!data?.name||links.size>=36)return;c=link(from)}
+ if(s<=c.seq)return
+ c.seq=s;c.last=Date.now()
+ if(data.leave)return c.close()
+ if(data.ping){emit(from,{pong:true});return}
+ if(data.name&&players.some(p=>p.c===c)){sync();return}
+ c.read(data)
+ }else{
+ if(from!=='host'||s<=lastSeq)return
+ lastSeq=s;last=Date.now()
+ if(data.pong)return
+ if(!joined){
+ if(!connecting)return stop()
+ joined=true
+ const old=peer;peer=null;old?.destroy()
+ conn={open:true,send:d=>emit('host',d)}
+ }
+ receive(data)
+ }
+ }).catch(()=>{})
+ })
+}
+function connectRoom(name){
+ const n=++attempt
+ main.innerHTML=mascot+'<h2>Connecting…</h2><p id="route">Looking for the kitchen…</p><button data-a="exit">Cancel</button>'
+ connecting=setTimeout(()=>fail('Couldn’t reach the host. Check the code and ask the host to keep the latest game open.'),36000)
+ let started=false
+ function backup(){
+ if(started||n!==attempt||(!host&&!connecting))return
+ started=true
+ if($('#route'))$('#route').textContent='Trying a backup connection…'
+ relay(n,name).catch(()=>{})
+ }
+ if(host)backup()
+ else setTimeout(backup,2500)
+ if(!window.Peer)return backup()
+ const id='rollcall-v2-'+room
+ let p
+ try{p=peer=host?new Peer(id):new Peer(crypto.randomUUID())}catch{return backup()}
+ p.on('error',e=>{
+ if(p!==peer||p.destroyed)return
+ if(host&&e.type==='unavailable-id')return fail('Room code taken. Host again for a new code.')
+ if(connecting)backup()
+ })
+ p.on('disconnected',()=>{if(!p.destroyed&&p===peer)setTimeout(()=>{if(p.disconnected&&!p.destroyed)p.reconnect()},1200)})
+ p.on('open',()=>{
+ if(!connecting||peer!==p)return
+ if(host){ready();sync();return}
+ const direct=conn=p.connect(id,{reliable:true,serialization:'json'})
+ direct.on('open',()=>{if(p===peer&&connecting)direct.send({name})})
+ direct.on('data',v=>{
+ if(peer!==p)return
+ if(connecting){bridge?.stop();bridge=null}
+ receive(v)
+ })
+ direct.on('close',()=>{if(peer===p&&!p.destroyed){if(connecting)backup();else fail('Connection closed. Join again between rounds.')}})
+ })
+ p.on('connection',c=>{if(host&&p===peer)accept(c);else c.on('open',()=>c.close())})
 }
 function members(t){return players.filter(x=>x.team===t)}
 function assign(t){
@@ -345,7 +439,7 @@ main.onclick=e=>{
  navigator.clipboard.writeText(url).then(()=>toast('Invite copied!'),()=>prompt('Invite link',url))
  }else if(a==='start'&&host)start()
  else if(a==='serve')send({serve:true,id})
- else if(a==='exit')location.hash='',location.reload()
+ else if(a==='exit'){bridge?.leave();setTimeout(()=>{location.hash='';location.reload()},150)}
  else if(id&&selected!==null)place(id,selected)
  else if(e.detail===0&&e.target.closest('.bin')){selected=+e.target.closest('.bin').dataset.f;render(view)}
 }
