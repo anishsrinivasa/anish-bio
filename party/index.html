@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roll Call! • Sushi party</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ffeed0;color:#321f30;font:700 16px system-ui,sans-serif;text-align:center;background-image:linear-gradient(90deg,#ed764613 50%,transparent 50%),linear-gradient(#ed764613 50%,transparent 50%);background-size:44px 44px}
+body:before{content:"";display:block;height:34px;background:repeating-linear-gradient(90deg,#fa5846 0 48px,#fff6de 48px 96px);border-bottom:4px solid;box-shadow:0 6px #40293430}
+main{width:min(94%,500px);margin:0 auto;padding:3vh 0 30px}
+h1,h2,b,button,.big{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;font-weight:1000;letter-spacing:-.04em}
+h1{font-size:clamp(48px,13vw,74px);line-height:1;margin:-10px 0 10px;color:#ff5646;-webkit-text-stroke:2px #321f30;text-shadow:0 4px #321f30;transform:rotate(-4deg)}
+small,label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:900}
+p{margin:12px 0;font-size:14px;line-height:1.5}
+section,.ticket,.bin{background:#fffaf0;border:3px solid #321f30;border-radius:24px;box-shadow:0 5px #321f30;padding:20px;margin:20px 0}
+button,input{font:inherit;color:inherit;width:100%;padding:14px 8px;border-radius:15px;border:3px solid #321f30;background:white;text-align:center;min-width:0}
+button{cursor:pointer;background:#ffc949;box-shadow:0 4px #321f30;font-weight:900;font-size:17px;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:none}
+input{margin:7px 0 12px}#code{text-transform:uppercase;letter-spacing:.1em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.row>*{flex:1}.mint,.ready{background:#80e5bd}
+.link{background:none;border:none;box-shadow:none;font-size:14px;text-decoration:underline;width:auto}
+.big{font-size:38px;letter-spacing:.08em}
+.chip{display:inline-block;margin:3px;border-radius:12px;background:#ffe6b3;padding:6px 10px;overflow-wrap:anywhere}
+#status{background:#321f30;color:white;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;padding:12px 20px;border-radius:18px;z-index:5;pointer-events:none}
+#status:empty{display:none}
+svg{width:235px;max-height:19vh;animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px) rotate(2deg)}}
+.ticket{padding:10px;margin:12px 0;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:76px}
+.ticket button{width:25%;padding:10px 0;font-size:15px}
+.food{display:inline-grid;place-items:center;border-radius:50%;background:#f6e4ce;border:2px dashed #cba991;width:clamp(40px,12vw,54px);height:clamp(40px,12vw,54px);font-size:26px;position:relative}
+.done{background:#93ecc5;border:2px solid}.done:after{content:'✓';position:absolute;right:-4px;bottom:-4px;background:#321f30;color:white;font-size:13px;border-radius:50%;width:19px}
+.bin{padding:6px 0;margin:7px 0;touch-action:none;font-size:30px;user-select:none;-webkit-touch-callout:none}
+.bin small{font-size:10px;letter-spacing:0}.selected,.over{background:#ffcf56}
+#ghost{position:fixed;pointer-events:none;transform:translate(-50%,-70%);font-size:50px;z-index:4}
+.play{user-select:none;touch-action:manipulation;padding-top:12px}
+.play p{margin:8px 0}.play .big{font-size:26px;letter-spacing:0}
+meter{width:100%;height:12px}
+@media(max-height:740px){body:before{height:14px}.ticket{min-height:60px;padding:6px}.bin{margin:4px 0}.play p{font-size:12px}}
+</style></head>
+<body><main></main><div id="ghost"></div><div id="status" role="status"></div>
+<script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
+<script>
+const $=q=>document.querySelector(q), main=$('main')
+const food=['🍚','🥑','🥒','🍤','🥕','🥚'], labels=['Rice','Avocado','Cucumber','Shrimp','Carrot','Egg']
+const teams=['Wasabi','Ginger','Miso','Nori','Yuzu','Sesame']
+const mascot=`<svg viewBox="0 0 240 135" aria-hidden="true" stroke="#321f30" stroke-width="5" stroke-linecap="round">
+<ellipse cx="120" cy="115" rx="89" ry="13" fill="#321f30" opacity=".18" stroke="none"/>
+<path fill="#fffdf4" d="M41 87Q36 39 121 43Q202 40 199 87Q206 117 175 117H70Q35 120 41 87Z"/>
+<path fill="#ff715a" d="M25 73Q24 17 116 15Q206 10 215 68Q214 83 196 75Q128 51 44 79Q25 87 25 73Z"/>
+<path d="M55 67Q59 43 87 24M99 58Q102 38 123 23M143 57Q146 41 162 29M183 65L190 48" stroke="#ffcc98" stroke-width="9" fill="none"/>
+<path d="M88 84v5m64-5v5m-41 1q9 12 18 0" fill="none"/><path stroke="#ff9288" stroke-width="8" d="M69 94h7m88 0h7"/>
+<path d="M19 27v17M11 35h16m180-26v15m-8-7h16"/></svg>`
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let room='',peer,conn,host=false,solo=false,view,phase,deadline,players=[],tables=[],serial=0,timer,notice,connecting,selected=null,drag
+const invite=location.hash.slice(1).toUpperCase().match(/^[A-Z2-9]{6}$/)?.[0]||''
+function toast(t){$('#status').textContent=t;clearTimeout(notice);notice=setTimeout(()=>$('#status').textContent='',2600)}
+function home(){
+main.innerHTML=mascot+`<h1>ROLL CALL!</h1><small>Sushi party · 2–30 chefs</small>
+<section><label for="name">Chef name</label><input id="name" autocomplete="off" placeholder="Your nickname" maxlength="16">
+${invite?'':'<button data-a="host">Host a party</button><p>or join a kitchen</p>'}
+<div class="row"><input id="code" aria-label="Room code" value="${invite}" placeholder="CODE" maxlength="6"><button class="mint" data-a="join">Join party</button></div></section>
+<button class="link" data-a="practice">Practice solo</button>
+<p>Slide ingredients onto matching tickets.<br>Serve the most rolls in 90 seconds!</p>`
+}
+function fail(msg){clearTimeout(connecting);connecting=null;const old=peer;peer=null;old?.destroy();host=false;clearInterval(timer);main.className='';home();toast(msg)}
+function launch(mode){
+const name=$('#name').value.trim().slice(0,16)||'Chef'
+solo=mode==='practice';host=mode!=='join'
+room=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''):$('#code').value.trim().toUpperCase()
+if(!host&&!/^[A-Z2-9]{6}$/.test(room))return toast('Enter a six-character code')
+if(host){players=[{name}];phase='lobby';tables=[]}
+if(solo)return start()
+if(!window.Peer)return toast('Network library unavailable. Retry or practice solo.')
+main.innerHTML=mascot+'<h2>Connecting…</h2><button data-a="exit">Cancel</button>'
+const id='rollcall-v1-'+room
+const p=peer=host?new Peer(id):new Peer(crypto.randomUUID())
+connecting=setTimeout(()=>fail('Couldn’t connect. Check the code and network.'),18000)
+p.on('error',e=>{
+ if(p!==peer||p.destroyed)return
+ if(connecting)fail(e.type==='peer-unavailable'?'Room unavailable. Check the code.':'Connection failed. Try again.')
+ else toast('Network issue. Check your connection.')
+})
+p.on('disconnected',()=>{if(!p.destroyed&&p===peer)setTimeout(()=>{if(p.disconnected&&!p.destroyed)p.reconnect()},1200)})
+p.on('open',()=>{
+ if(!connecting)return
+ if(host){clearTimeout(connecting);connecting=null;sync();return}
+ conn=p.connect(id,{reliable:true,serialization:'json'})
+ conn.on('open',()=>conn.send({name}))
+ conn.on('data',v=>{
+ if(peer!==p)return
+ if(v.error)return fail(String(v.error))
+ if(v.phase==='play'){
+ const valid=f=>Number.isInteger(f)&&f>=0&&f<6
+ if(!teams.includes(v.team.name)||!Number.isInteger(v.team.score)||
+ !v.stock.every(valid)||!v.team.orders.every(o=>Number.isInteger(o.id)&&o.need.every(valid)&&Array.isArray(o.got)))return
+ }else if(!['end','lobby'].includes(v.phase)||!Array.isArray(v.names)||
+ !v.scores.every(t=>teams.includes(t.name)&&Number.isInteger(t.score))||
+ (v.phase==='end'&&((!teams.includes(v.team)&&v.team!=='Joining next round')||!Number.isInteger(v.sent))))return
+ clearTimeout(connecting);connecting=null;render(v)
+ })
+ conn.on('close',()=>{if(peer===p&&!p.destroyed)fail('Connection closed. Join again between rounds.')})
+})
+p.on('connection',c=>{
+ if(!host){c.on('open',()=>c.close());return}
+ let player
+ c.on('data',d=>{
+ if(!player){
+ if(typeof d?.name!=='string')return
+ if(phase==='play'||players.length>=30){
+ c.send({error:phase==='play'?'Round underway. Join between rounds.':'Room full · 30 chefs'})
+ setTimeout(()=>c.close(),600);return}
+ player={name:d.name.slice(0,16),c,sent:0,team:phase==='end'?{name:'Joining next round'}:undefined};players.push(player);sync()
+ }else if(players.includes(player))move(player,d)
+ })
+ c.on('close',()=>{
+ if(!player||!players.includes(player))return
+ players=players.filter(x=>x!==player)
+ if(phase==='play')assign(player.team)
+ sync()
+ })
+})
+}
+function members(t){return players.filter(x=>x.team===t)}
+function assign(t){
+ const list=members(t)
+ list.forEach((p,i)=>p.stock=food.map((_,j)=>j).filter(j=>j%list.length===i))
+}
+function ticket(t){
+ const need=[]
+ while(need.length<3){
+ if(!t.deck.length)t.deck=food.map((_,i)=>i)
+ let i=Math.floor(Math.random()*t.deck.length)
+ need.push(t.deck.splice(i,1)[0])
+ }
+ return {id:++serial,need,got:[]}
+}
+function start(){
+ clearInterval(timer);phase='play';deadline=Date.now()+90000
+ tables=Array.from({length:Math.ceil(players.length/5)},(_,i)=>{
+ const t={name:teams[i],score:0,deck:[]}
+ t.orders=Array.from({length:3},()=>ticket(t));return t
+ })
+ players.forEach((x,i)=>{x.team=tables[i%tables.length];x.sent=0})
+ tables.forEach(assign);sync()
+ timer=setInterval(()=>{if(Date.now()>=deadline){clearInterval(timer);phase='end';sync()}},200)
+}
+function move(p,d){
+ if(phase!=='play'||Date.now()>=deadline||!d)return
+ const t=p.team,o=t.orders.find(x=>x.id===d.id)
+ if(!o)return
+ if(d.serve===true&&o.got.length===3){
+ t.score++;t.orders[t.orders.indexOf(o)]=ticket(t)
+ }else{
+ if(!p.stock.includes(d.f))return
+ const i=o.need.findIndex((f,i)=>f===d.f&&!o.got.includes(i))
+ if(i<0)return
+ o.got.push(i);p.sent++
+ }
+ sync(t)
+}
+function sync(only){
+ const names=players.map(p=>p.name)
+ const scores=tables.map(t=>({name:t.name,score:t.score})).sort((a,b)=>b.score-a.score)
+ for(const p of players){
+ if(only&&only!==p.team)continue
+ const v=phase==='play'?{phase,ms:deadline-Date.now(),team:p.team,stock:p.stock,crew:members(p.team).map(x=>[x.name,x.stock])}:{phase,names,scores,sent:p.sent,team:p.team?.name}
+ if(!p.c)render(v);else if(p.c.open)p.c.send(v)
+ }
+}
+let until
+function tick(){
+ if(!$('#clock'))return
+ const s=Math.max(0,Math.ceil((until-Date.now())/1000))
+ $('#clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+ $('meter').value=s
+}
+setInterval(tick,200)
+function render(v){
+ const fresh=view?.phase!==v.phase
+ view=v
+ if(v.phase!=='play'){
+ selected=null;drag=null;$('#ghost').textContent='';main.className=''
+ main.innerHTML=(v.phase==='end'?`<h2>Time’s up!</h2><section>${v.scores.map(t=>'<p class="row"><b>'+(t.score===v.scores[0].score?'🏆 ':'')+t.name+'</b><span>'+t.score+' rolls</span></p>').join('')}</section><p>Team ${v.team} · You placed ${v.sent||0} ingredients</p>`:mascot)+
+ (solo?'':`<section><small>Room code</small><div class="big">${room}</div><button class="mint" data-a="share">Copy invite link</button>
+ <p>${v.names.length} / 30 chefs</p>${v.names.map(n=>'<span class="chip">'+esc(n)+'</span>').join('')}</section>`)+
+ (host?`<button data-a="start">${v.phase==='end'?'Play again':'Start round'}</button><p>${solo?'':'Keep this tab open. Players can join between rounds.'}</p>`:'<p>Waiting for the host to start…</p>')+
+ '<p>Each counter shares three tickets. Drag your supplies to fill them, then tap Serve. Most rolls wins!</p><button class="link" data-a="exit">Leave</button>'
+ return
+ }
+ if(fresh){until=Date.now()+v.ms;selected=null}
+ main.className='play'
+ main.innerHTML=`<div class="row"><b>${v.team.name}</b><span class="big" id="clock"></span><b>🍣 × ${v.team.score}</b></div><meter max="90" value="90"></meter>
+ <small>Shared orders</small>
+ ${v.team.orders.map(o=>`<div class="ticket ${o.got.length===3?'ready':''}" data-id="${o.id}">
+ ${o.need.map((f,i)=>`<span class="food ${o.got.includes(i)?'done':''}" aria-label="${labels[f]}">${food[f]}</span>`).join('')}
+ ${o.got.length===3?'<button data-a="serve">Serve</button>':'<b style="width:25%">'+o.got.length+'/3</b>'}</div>`).join('')}
+ <p>Slide to a ticket or tap an ingredient, then a ticket.</p>
+ <small>Your supplies</small>
+ <div style="display:grid;grid-template-columns:repeat(${Math.min(3,v.stock.length)},1fr);gap:0 8px">${v.stock.map(f=>`<button class="bin ${selected===f?'selected':''}" data-f="${f}">${food[f]}<small>${labels[f]}</small></button>`).join('')}</div>
+ ${v.crew.length>1?'<p>'+v.crew.map(([name,s])=>esc(name)+' '+s.map(f=>food[f]).join('')).join(' · ')+'</p>':''}
+ ${solo?'<button class="link" data-a="exit">End practice</button>':''}`
+ tick()
+}
+function send(d){if(host)move(players[0],d);else if(conn?.open)conn.send(d)}
+function place(id,f){
+ const o=view.team.orders.find(x=>x.id===id)
+ if(!o?.need.some((n,i)=>n===f&&!o.got.includes(i)))return toast('Try a matching empty spot')
+ selected=null;send({id,f})
+ document.querySelector('.selected')?.classList.remove('selected')
+}
+main.onclick=e=>{
+ const a=e.target.closest('[data-a]')?.dataset.a,id=Number(e.target.closest('[data-id]')?.dataset.id)
+ if(['host','join','practice'].includes(a))launch(a)
+ else if(a==='share'){
+ const url=location.href.split('#')[0]+'#'+room
+ navigator.clipboard.writeText(url).then(()=>toast('Invite copied!'),()=>prompt('Invite link',url))
+ }else if(a==='start'&&host)start()
+ else if(a==='serve')send({serve:true,id})
+ else if(a==='exit')location.hash='',location.reload()
+ else if(id&&selected!==null)place(id,selected)
+ else if(e.detail===0&&e.target.closest('.bin')){selected=+e.target.closest('.bin').dataset.f;render(view)}
+}
+main.onpointerdown=e=>{
+ const b=e.target.closest('.bin')
+ if(!b||!e.isPrimary)return
+ e.preventDefault();main.setPointerCapture(e.pointerId)
+ drag={f:+b.dataset.f,x:e.clientX,y:e.clientY,p:e.pointerId}
+}
+const under=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.ticket')
+main.onpointermove=e=>{
+ if(!drag||drag.p!==e.pointerId)return
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return
+ $('#ghost').textContent=food[drag.f]
+ $('#ghost').style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px'
+ $('.over')?.classList.remove('over');under(e)?.classList.add('over')
+}
+main.onpointerup=e=>{
+ if(!drag||drag.p!==e.pointerId)return
+ const f=drag.f,t=under(e)
+ main.onpointercancel()
+ if(t)place(+t.dataset.id,f)
+ else{selected=f;render(view)}
+}
+main.onpointercancel=()=>{drag=null;$('#ghost').textContent='';$('.over')?.classList.remove('over')}
+home()
+</script></body></html>
