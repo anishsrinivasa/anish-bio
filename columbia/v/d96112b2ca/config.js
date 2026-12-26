@@ -1,6 +1,6 @@
 // Where everything is. The page itself is plain files and may lie anywhere; the server with the accounts and the big files (the cooked world, what finds a face in a photo, the bodies for the portraits) may each be somewhere else.
 // tools/publish.sh fills in the next line. Empty addresses mean "beside the page", which is how it is while one works on it. The names are those of this very version of the page: what they say is in the files never changes.
-const BUILT = {"server": "https://campus.morningside.workers.dev/", "data": "https://campus.morningside.workers.dev/", "world": "world-74fb58e1ea.json", "vision": "vision-6c3a525855/", "bodies": "bodies-966e7b6f3b/", "tiers": [1, 2], "phones": false};
+const BUILT = {"server": "https://campus.morningside.workers.dev/", "data": "https://campus.morningside.workers.dev/", "world": "world-74fb58e1ea.json", "vision": "vision-6c3a525855/", "bodies": "bodies-966e7b6f3b/", "tiers": [1], "phones": false};
 
 const here = new URL('.', import.meta.url), page = new URL('.', location.href), local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), ask = new URLSearchParams(location.search), slash = s => s.endsWith('/') ? s : s + '/';
 export const LOCAL = local;
