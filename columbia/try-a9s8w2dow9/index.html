@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Morningside: walk Columbia together</title>
+<meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on laptops and desktop computers.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/try-a9s8w2dow9/v/2ee7218913/still.jpg">
+<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><link rel="icon" href="v/2ee7218913/icon.svg" type="image/svg+xml">
+<link rel="preload" href="v/2ee7218913/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/2ee7218913/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="v/2ee7218913/style.css">
+<link rel="modulepreload" href="v/2ee7218913/gate.js"><link rel="modulepreload" href="v/2ee7218913/app.js"><link rel="modulepreload" href="v/2ee7218913/config.js"><link rel="modulepreload" href="v/2ee7218913/schools.js"><link rel="modulepreload" href="v/2ee7218913/net.js"><link rel="modulepreload" href="v/2ee7218913/menu.js"><link rel="modulepreload" href="v/2ee7218913/hud.js"><link rel="modulepreload" href="v/2ee7218913/day.js"><link rel="modulepreload" href="v/2ee7218913/touch.js"><link rel="modulepreload" href="v/2ee7218913/start.js"><link rel="modulepreload" href="v/2ee7218913/tries.js"><link rel="modulepreload" href="v/2ee7218913/again.js"><link rel="modulepreload" href="v/2ee7218913/tier.js"><link rel="modulepreload" href="v/2ee7218913/loader.js"></head>
+<body class="at-door">
+<canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
+<div id="touch" hidden><div id="stick"><i></i></div></div>
+<div id="tags" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <button id="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.3-4 2.9-6.2 6.5-6.2s6.2 2.2 6.5 6.2zM16 4.8a3.4 3.4 0 0 1 0 6.5M17.8 14c2.3.7 3.6 2.7 3.8 6"/></svg><b id="pillcount">1</b><kbd>Tab</kbd></button>
+  <button id="dayopen" type="button" aria-label="Day, weather and settings" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M9 2.4v1.4M2.4 9h1.4M4.3 4.3l1 1M13.7 4.3l-1 1M4.3 13.7l1-1M10.5 19.5h7.2a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.7 1.3 2.7 2.7 0 0 0 1.2 5.3z"/></svg></button>
+  <p id="note" role="status" hidden><span id="notetext"></span> <button id="noteact" type="button" hidden></button></p>
+  <div id="pads" hidden>
+    <button type="button" data-pad="sit" aria-label="Sit down" hidden><svg viewBox="0 0 24 24"><circle cx="8.6" cy="4.4" r="1.9"/><path d="M8.6 8.4v6h6.2v5.4M4.4 11.4v6.4h7M11 11h3.2"/></svg></button>
+    <button type="button" data-pad="camera" aria-label="Change between third and first person"><svg viewBox="0 0 24 24"><path d="M3 7.5h4l1.6-2.5h6.8L17 7.5h4V19H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+    <button type="button" data-pad="run" aria-pressed="false" aria-label="Run"><svg viewBox="0 0 24 24"><circle cx="15.5" cy="4.2" r="1.9"/><path d="M7 9.5 10.5 7l3.8 1.3-2.8 5.2 3.3 2.7-.8 5M11.3 13.8 9.5 17.5H5M14.3 8.5l2 3h3.2"/></svg></button>
+    <button type="button" data-pad="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5.5M5.5 12 12 5.5 18.5 12"/></svg></button>
+  </div>
+  <section id="day" aria-labelledby="dayhead" tabindex="-1" hidden>
+    <header><h2 id="dayhead"></h2><p id="daysay"></p><button id="closeday" class="plain" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></header>
+    <div id="daytabs" role="tablist"></div><div class="scroll" id="dayrows"></div>
+  </section>
+  <section id="people" aria-labelledby="peoplehead" tabindex="-1" hidden>
+    <header><h2 id="peoplehead">On campus</h2><p id="count"></p><button id="closepeople" class="plain" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></header>
+    <div class="scroll"><ul id="here"></ul><details id="awayrow"><summary><span id="awaycount"></span></summary><ul id="away"></ul></details></div>
+    <footer><button id="edit" type="button">Edit character</button><button id="pair" type="button">Use on another device</button><button id="logout" type="button">Leave campus</button><button id="erase" class="grave" type="button">Delete character</button>
+      <div id="device"><label for="detail">Detail</label><select id="detail"><option value="">Automatic</option><option value="0">Light</option><option value="1">Standard</option><option value="2">High</option></select><span id="detailsay" class="small" role="status"></span><a href="?check=1">Test this device</a></div></footer>
+  </section>
+</div>
+
+<div id="door"><div id="photo" aria-hidden="true"></div><main id="panel">
+  <header id="mast"><h1>Morningside</h1><p id="lead">Walk Columbia’s campus with everyone who is there. <span id="crowd"></span></p></header>
+
+  <section id="later" hidden aria-labelledby="laterhead">
+    <h2 id="laterhead">Phones and tablets come next</h2>
+    <p>The campus opens on laptops and desktop computers first. The version for phones and tablets follows soon.</p>
+    <p>Please come back with a laptop or desktop: <b id="address"></b></p>
+    <p id="anyway" class="small" hidden><a href="?anyway=1">Try anyway</a></p>
+  </section>
+
+  <section id="back" hidden aria-labelledby="backname">
+    <canvas id="backface" width="264" height="352" aria-hidden="true"></canvas>
+    <div><p>Welcome back,</p><h2 id="backname"></h2><p id="backschool"></p></div>
+    <button id="reenter" class="go" type="button">Enter campus</button>
+    <div class="row"><button id="backedit" class="plain" type="button">Edit character</button><button id="notme" class="plain" type="button">Not me</button><button id="backerase" class="plain" type="button">Delete character</button></div>
+    <p id="backsay" class="err" role="alert"></p>
+  </section>
+
+  <form id="form" novalidate hidden>
+    <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-describedby="nameerr"><p id="nameerr" class="err"></p></div>
+    <div class="field"><label for="school">School</label><select id="school" name="school" aria-describedby="schoolerr"><option value="">Choose your school</option></select><p id="schoolerr" class="err"></p></div>
+    <fieldset id="who" aria-describedby="whoerr"><legend>Character</legend>
+      <div id="tiles" role="none">
+        <label class="tile own"><input type="radio" name="who" value="own"><span class="pic"><canvas id="ownthumb" width="198" height="264" hidden></canvas><svg id="ownicon" viewBox="0 0 36 48" aria-hidden="true"><path d="M18 14c3.2 0 5.2 2.5 5.2 6s-2.2 7-5.2 7-5.2-3.5-5.2-7 2-6 5.2-6zM8 37c.6-4.8 4.2-7 10-7s9.4 2.2 10 7M28 9v6M25 12h6"/></svg></span><span class="cap">Your face</span></label>
+      </div>
+      <div id="studio" hidden>
+        <div id="room" hidden></div>
+        <div id="couple">
+          <figure id="given"><canvas id="shown" width="480" height="576" role="img" aria-label="Your photo"></canvas><figcaption>Your photo</figcaption></figure>
+          <figure><div id="bustbox"><canvas id="bust" width="480" height="576" role="img" aria-label="The character made from your photo"></canvas><div id="making" hidden><p id="makesay" role="status"></p><div class="bar"><i></i></div></div></div><figcaption>Your character</figcaption></figure>
+        </div>
+        <div class="side">
+          <p id="ask">Best: your whole head with all your hair, from the front, even light, no glasses, mouth closed. <span class="small" id="heavy">Once, about 30 MB are fetched for it.</span></p>
+          <div class="row"><button id="pick" type="button">Choose a photo</button><button id="shoot" type="button" hidden>Take a photo</button></div>
+          <p id="bodyask" class="small" hidden>Which body is yours? We do not guess it from a photo.</p><div id="bodies" role="radiogroup" aria-labelledby="bodyask" hidden></div>
+          <div id="tune" hidden>
+            <label for="hairpick">Hair<select id="hairpick"></select></label><label for="hairhue" class="hue">Colour<input id="hairhue" type="color"></label>
+            <label for="glasspick">Glasses<select id="glasspick"></select></label><label for="glasshue" class="hue">Colour<input id="glasshue" type="color"></label>
+            <label for="skinpick">Skin<input id="skinpick" type="range" min="-100" max="100" step="5" value="0" aria-valuetext="as in the photo"></label><label for="buildpick">Build<select id="buildpick"><option value="0.92">Slim</option><option value="1">Medium</option><option value="1.1">Broad</option></select></label>
+          </div>
+          <label id="consentrow" class="check" hidden><input id="consent" type="checkbox"><span>This is me, or I may use this photo. I agree that the shape and look of the face are stored with the character, only to show it on campus, until I delete it or have not been here for a year. I am 13 or older.</span></label>
+          <p class="small">The photo itself never leaves this device: your character is made from it right here. What is sent is the finished head, whose shape, skin and hair come from your photo and look like you. Everyone on campus sees it with your name. You can change or delete it at any time.</p>
+        </div>
+      </div>
+      <p id="whoerr" class="err" role="alert"></p>
+    </fieldset>
+    <input id="file" type="file" accept="image/*" hidden><input id="camera" type="file" accept="image/*" capture="user" hidden>
+    <div class="enter"><p id="formerr" class="err" role="alert"></p><button id="enter" class="go" type="submit">Enter campus</button><button id="cancel" class="plain" type="button" hidden>Cancel</button></div>
+    <button id="have" class="plain" type="button">I already have a character</button>
+    <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year. <a id="licences" href="v/2ee7218913/licences.txt" target="_blank" rel="noopener">Licences</a></p>
+  </form>
+
+  <section id="stopped" aria-labelledby="stoppedhead">
+    <h2 id="stoppedhead">The campus does not fit at the moment</h2>
+    <p id="stoppedsay"></p><p id="stoppedhelp"></p>
+    <button id="tryagain" class="go" type="button">Try again</button>
+  </section>
+
+  <p id="lighter" class="small" role="status" hidden></p>
+  <p id="fetching" class="small" aria-hidden="true"></p>
+  <div id="report" class="small" hidden><button id="reportsend" type="button">Send what went wrong</button><p id="reportsay" role="status"></p><details id="reportall"><summary>What is sent</summary><pre id="reportwhat"></pre></details></div>
+</main>
+
+<section id="loading" hidden aria-labelledby="loadhead">
+  <h2 id="loadhead">On the way to campus</h2>
+  <p id="calm" role="status" hidden></p>
+  <p id="loadsay" role="status"></p><div class="bar" id="loadbar"><i></i></div>
+  <dl id="keys"></dl>
+</section>
+<small id="credit">Unofficial recreation, not affiliated with Columbia University. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, NYC Open Data, New York State orthoimagery. <a href="v/2ee7218913/licences.txt" target="_blank" rel="noopener">Licences</a></small>
+</div>
+
+<dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
+<noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
+<script type="module">import('./v/2ee7218913/gate.js');</script>
+</body></html>

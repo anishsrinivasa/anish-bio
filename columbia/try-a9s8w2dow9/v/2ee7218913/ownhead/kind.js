@@ -1,0 +1,27 @@
+// What KIND says about a head, and `look`, which has to be whole because far away and on older pages the person is drawn from it alone: the nearest of the ready heads of hair (HAIR in web/portrait.js, the same list as in src/ownhair.h) and what sort of beard it is. The engine shows these from far away, and near by where the file brings no hair of its own.
+import { BEARD, HAIRFORM as F, PIECE, READY } from './file.js';
+const BALD = 2, SHAVED = 3, RUFFLED = 4, COMBED = 5, PARTED = 6, UP = 7, CLOSE_CURLS = 8, AFRO = 9, LONG = 10, SHOULDERS = 11, CHIN = 12, FRINGE = 13, TIED = 14, BRAIDS = 15;
+// what somebody can choose at the door, in the order of HAIRS in make.js: buzz cut, short and tidy, to the side, medium wavy, long straight, long wavy, bob with a fringe, round curls, tied back, locs
+const CHOSEN = [[SHAVED, F.short], [COMBED, F.short], [PARTED, F.short], [CHIN, F.medium], [LONG, F.long], [LONG, F.long], [FRINGE, F.medium], [AFRO, F.curls], [TIED, F.tied], [BRAIDS, F.long]];
+// The hair as it was made: how far it stands over the skull, how far down it hangs, whether a fringe ends over the eyes, how far it reaches to the sides. skull: how high the head is without hair, eyes: the middle of an eyeball, x and z; all in metres
+export function measureHair({ form, ranges: [r] }, skull, eyes) {
+  const z = [], n = r.p.length / 3; let top = -9, front = 0, low = 9, wide = 0; for (let i = 0; i < n; i++) { if (r.piece[i] === PIECE.solid) continue; const [x, y, h] = [r.p[i * 3], r.p[i * 3 + 1], r.p[i * 3 + 2]]; z.push(h); if (h > top) top = h; wide = Math.max(wide, Math.abs(y)); if (x > eyes[0] + .005 && Math.abs(y) < .03) { front++; if (h < low) low = h; } }
+  z.sort((a, b) => a - b); return { form, top: top - skull, down: z[z.length * .03 | 0] ?? skull, fringe: front > 8 && low < eyes[1] + .032, wide };
+}
+// style: a number of HAIRS, -2 none, -1 as in the picture; what: how the maker calls what it saw there; hair: measureHair() or null where it could not make any; area: how much hair the picture shows, in sizes of the face -> {hair, form}
+export function readyHair(style, what, hair, area = 0) {
+  if (style === -2) return { hair: BALD, form: F.none }; if (style >= 0) { const [n, form] = CHOSEN[style] || CHOSEN[1]; return { hair: n, form: hair?.form ?? form }; }
+  if (!hair) return what === 'bald' ? { hair: BALD, form: F.none } : what === 'shaved' ? { hair: SHAVED, form: F.none } : what === 'cloth' ? { hair: null, form: F.none } : area > 1.2 ? { hair: LONG, form: F.long } : { hair: COMBED, form: F.short };      // there is hair, but it could not be made: the ready one is put on
+  const { form, top, down, fringe, wide } = hair, n = form === F.scarf || form === F.turban || form === F.cap ? null : form === F.tied ? TIED : form === F.curls ? top > .035 ? AFRO : CLOSE_CURLS : form === F.medium || form === F.long ? fringe && down > 1.5 ? FRINGE : wide > .135 && down > 1.5 ? AFRO : down > 1.515 ? CHIN : down > 1.45 ? SHOULDERS : LONG : top < .007 ? SHAVED : fringe || top >= .022 && top < .036 ? RUFFLED : top < .022 ? COMBED : UP; return { hair: n, form };
+}
+// made: `kind` of the beard that stands off the skin (3 full, 2 short with a moustache that stands off) or 0; seen: the picture of where there is a beard, N x N, 0 to 1; lip: how far down in it the lower lip is; face: how wide the face is, in points
+export function measureBeard(seen, N, lip, face) { let all = 0, low = 0; for (let i = 0; i < seen.length; i++) { const v = seen[i]; if (v < .05) continue; all += v; if (i > lip * N) low += v; } return { all: all / face / face, low: all ? low / all : 0 }; }
+export function beardOf(wanted, made, { all, low }) { return wanted === false ? BEARD.none : made === 3 ? BEARD.full : !made && all < .02 ? BEARD.none : low < .4 ? BEARD.moustache : made || all > .2 ? BEARD.short : BEARD.stubble; }
+// Which of GLASSES in web/portrait.js is nearest: 1 round and thin, 2 round and strong, 3 square and strong, 4 square and thin. How much of the box round a lens it fills tells round (.79) from square
+export function glassesOf({ metal, ranges: [r] }) {
+  let area = 0, y0 = 9, y1 = -9, z0 = 9, z1 = -9; for (let t = 0; t < r.tri.length; t += 3) { const q = [r.tri[t], r.tri[t + 1], r.tri[t + 2]]; if (q.some(i => r.piece[i] !== PIECE.lens || r.p[i * 3 + 1] < 0)) continue; const [a, b, c] = q.map(i => [r.p[i * 3 + 1], r.p[i * 3 + 2]]); area += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; for (const [y, z] of [a, b, c]) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } }
+  const square = area / Math.max(1e-9, (y1 - y0) * (z1 - z0)) > .84, thin = metal > 127; return square ? thin ? 4 : 3 : thin ? 1 : 2;
+}
+// The whole look: what was seen on the head and its shirt, everything else as the character has it whose body it is (web/characters.json), or as people mostly go. clothes: that character's look or null; colours as hex
+const PLAIN = { v: 1, height: 1, wide: 1, outfit: 1, wear: ['hood'], cap: 0, low: 0, top: '34373c', legs: '45608a', shoes: 'c9c6be', bagC: '1b1c1f', capC: '733042', skirt: '1c1d20' };
+export function lookOf({ hair, form, build, height, wide }, { skin, hairC, top, glasses, glassC }, clothes) { return { ...PLAIN, ...clothes, body: build, hair: hair ?? READY[form], hairC, skin, ...top ? { top } : {}, height, wide, glasses: glasses || 0, ...glasses ? { glassC } : {}, face: null }; }

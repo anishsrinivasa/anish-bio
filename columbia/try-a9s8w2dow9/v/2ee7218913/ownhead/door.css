@@ -1,0 +1,46 @@
+/* Photograph and character side by side at the door, and what is changed by hand: comes with web/ownhead/door.js, after a photograph was chosen */
+#room{display:grid;gap:18px}
+#room figure{position:relative;margin:0;overflow:hidden;border-radius:2px;background:#16232d;aspect-ratio:3/4}
+#room figure canvas{width:100%;height:100%;object-fit:cover}
+#room figcaption{position:absolute;left:0;top:0;padding:10px 14px 18px;font-size:16px;color:var(--ink);text-shadow:0 0 6px rgba(8,16,24,.9),0 0 2px rgba(8,16,24,.8);pointer-events:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#room.alone .shot,#room.alone #asshot{display:none}#room.alone .pair{grid-template-columns:1fr}
+#room .mine{background:radial-gradient(120% 90% at 46% 40%,#66767f,#3a4953 62%,#222e37)}
+#headview{touch-action:pan-y;cursor:grab;outline-offset:-3px}#headview:active{cursor:grabbing}
+.views{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;opacity:.9}.views button{min-height:36px;padding:0 12px;font-size:15px;white-space:nowrap;background:rgba(12,24,34,.66);border-color:transparent}.views button:hover{background:rgba(12,24,34,.86)}.views button[aria-pressed=true]{background:var(--blue);color:#0a1823}
+#headmaking{position:absolute;inset:auto 0 0;padding:14px 16px 18px;background:linear-gradient(0deg,rgba(12,24,34,.94) 60%,rgba(12,24,34,0));font-size:17px}#headmaking .bar{margin-top:9px}#headmaking:not([hidden])~.views{visibility:hidden}
+.hand{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 26px;align-items:end}.hand legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}.hand:disabled{opacity:.45}
+.hand .field{display:grid;grid-template-columns:auto 1fr;align-items:baseline}.hand .field label{margin-bottom:4px}.hand output{text-align:right;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums}.hand .field>input,.hand .field>select{grid-column:1/-1}
+.hand select{height:44px;font-size:17px}.hand input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);touch-action:pan-y;cursor:pointer}.hand input[type=range]:disabled{cursor:default}
+.ticks{display:flex;gap:26px;min-height:44px;align-items:center}.ticks .check{align-items:center;font-size:17px}.ticks input:disabled+span{color:var(--dim)}
+.hand .whose{grid-column:1/-1;display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}.whose p{margin:0;color:var(--blue);font-weight:400}.whose p span{color:var(--dim);font-weight:300;font-size:15px}.mine .whose{position:absolute;inset:0;z-index:1;display:grid;align-content:center;justify-items:center;gap:16px;padding:20px;text-align:center;background:#16232d;font-size:20px}.mine .whose p span{display:block;margin-top:4px}.mine #headbodies{width:min(100%,300px)}.mine:has(.whose) #headmaking{z-index:2}.mine:has(.whose) .views{display:none}.reload{min-height:36px;margin-left:6px;padding:0 14px;font-size:15px}#doubt{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}#doubt p{margin:0;color:var(--blue);font-weight:400;flex:1 1 220px}.kinds{display:flex;gap:8px;flex:0 1 auto}.kinds button{--under:#1b2c39;display:grid;justify-items:center;gap:4px;width:104px;min-height:0;padding:8px 4px 7px;font-size:15px;line-height:20px;white-space:nowrap;background:var(--under);color:var(--ink)}.kinds svg{width:62px;height:58px;fill:currentColor}.kinds .skin{opacity:.36}.kinds .ear{opacity:1;fill:color-mix(in srgb,currentColor 36%,var(--under))}.kinds .cut{fill:none;stroke:var(--under);stroke-linecap:round}.kinds .rope{fill:none;stroke:currentColor;stroke-width:3.6;stroke-linecap:round}.kinds .rope.gap{stroke:var(--under);stroke-width:5.6}.kinds button[aria-checked=true]{--under:var(--blue);color:#0a1823}.hairs{display:grid;grid-template-columns:1fr 48px;gap:8px;grid-column:1/-1}.hairs input{width:100%;height:44px;padding:4px;border:1px solid var(--line);border-radius:2px;background:var(--field);cursor:pointer}.hairs input:disabled{opacity:.35}
+#headbodies{display:flex;align-self:center;overflow:hidden;border:1px solid var(--line);border-radius:2px}
+#headbodies label{flex:1 0 auto;margin:0 0 0 -1px;border-left:1px solid var(--line);position:relative;color:var(--dim);cursor:pointer}
+#headbodies input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#headbodies span{display:block;padding:10px 14px;text-align:center;font-size:15px;line-height:22px;white-space:nowrap}
+#headbodies input:checked+span{background:var(--blue);color:#0a1823}#headbodies input:focus-visible+span{outline:2px solid #fff;outline-offset:-2px}
+#turning{display:grid;gap:10px;justify-items:start;scroll-margin-bottom:18px}#further .row[hidden]{display:none}#further{display:grid;gap:8px;padding-top:14px;border-top:1px solid var(--line);font-size:16px}#further button{min-height:42px;padding:0 14px;font-size:16px}#further video{height:min(400px,42vh);max-width:100%;aspect-ratio:3/4;object-fit:cover;transform:scaleX(-1);border-radius:2px;background:#000}
+
+/* beside the form where there is room: over the photograph of the campus */
+@media (min-width:1041px){
+  #studio.large{position:fixed;z-index:1;inset:0 0 0 500px;margin:0;padding:calc(22px + var(--top)) calc(36px + var(--right)) 18px 36px;overflow:auto;align-content:safe center;justify-content:center;grid-template-columns:min(100%,max(760px,calc((100vh - 380px)*1.5 + 12px)));gap:18px;background:linear-gradient(120deg,#0f1e2a,#0a151e)}
+  .pair{width:min(100%,max(480px,calc((100vh - 380px)*1.5 + 12px)));margin:0 auto}
+  #studio.large #alone{grid-column:2/-1}#studio.large .side{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:10px 26px;align-items:start}#studio.large .side .check{font-size:16px}
+  #panel.large~#credit{display:none}#room.alone .pair{width:min(100%,calc((100vh - 200px)*.75));margin:auto}
+}
+@media (max-width:1040px){
+  #panel.large{width:100%;padding-left:calc(28px + var(--left));padding-right:calc(28px + var(--right))}#panel.large~#credit{display:none}#studio.large{max-width:720px}#room.alone .pair{max-width:420px}
+}
+@media (max-width:760px){
+  #panel.large{padding-left:calc(var(--pad) + var(--left));padding-right:calc(var(--pad) + var(--right))}#panel.photo.large{background:var(--deep)}#panel.large .enter{position:static;margin:0;padding:0;background:none}
+  #room{gap:14px}.pair{gap:2px;margin:0 calc(-1*var(--pad));position:sticky;top:0;z-index:3;background:var(--deep);padding-bottom:6px}#room figure{border-radius:0}#room figcaption{padding:8px 10px;font-size:14px}
+  .views{right:6px;left:6px;bottom:6px;gap:6px;justify-content:flex-end}.views button{padding:0 9px;font-size:13px;min-height:34px}#asshot{display:none}
+  #headmaking{padding:10px 10px 12px;font-size:14px;line-height:1.3}
+  .hand{grid-template-columns:1fr 1fr;gap:12px 20px}.hand .field.hair{grid-column:1/-1}.ticks{gap:14px;align-self:end}.ticks .check{font-size:16px;gap:7px}#headbodies{flex:1 1 100%}.hand .field.tall{grid-column:auto}#doubt p{flex-basis:100%}.kinds{flex:1 1 100%}.kinds button{flex:1 1 0;width:auto;min-width:0}
+}
+@media (max-width:360px){.hand{gap:10px 14px}.ticks{flex-direction:column;align-items:start;gap:6px}.hand input[type=range]{height:38px}}
+@media (max-height:520px) and (min-width:560px){#studio.large{max-width:none}#room{grid-template-columns:auto 1fr;align-items:start}.pair{position:sticky;top:0;width:min(46vw,120vh)}.hand{grid-template-columns:1fr 1fr;grid-column:2}#tell{grid-column:2}.pair{grid-row:1/4;gap:4px}#further{grid-column:1/-1}#asshot{display:none}.views button{min-height:34px;padding:0 9px;font-size:13px;white-space:nowrap}#room figcaption{padding:6px 9px;font-size:14px}#who:has(.large){grid-column:1/-1;grid-row:auto}#panel.large .enter{position:static;grid-column:1/-1}}
+@media (max-width:760px),(max-height:520px){.mine .whose{align-content:start;gap:8px;padding:34px 10px 0;font-size:16px;line-height:1.25}.mine .whose p span{display:none}.mine #headbodies{flex:none;flex-direction:column;width:100%}.mine #headbodies label{margin:-1px 0 0;border:0;border-top:1px solid var(--line)}.mine #headbodies span{padding:7px 6px}.mine:has(.whose) #headmaking{padding:8px 10px 10px;background:none}.mine:has(.whose) #headmaking p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}}
+/* While the camera runs nothing sticks over it */
+#panel:has(#turning) :is(.pair,.enter){position:static}
+#headmaking{pointer-events:none}      /* it lies over the question for the body in low windows, and took the clicks meant for the last answer */
