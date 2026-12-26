@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8"><title>Morningside: walk Columbia together</title>
 <meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on laptops and desktop computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/d96112b2ca/still.jpg">
-<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/d96112b2ca/icon.svg" type="image/svg+xml">
-<link rel="preload" href="v/d96112b2ca/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/d96112b2ca/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="v/d96112b2ca/style.css">
-<link rel="modulepreload" href="v/d96112b2ca/gate.js"><link rel="modulepreload" href="v/d96112b2ca/app.js"><link rel="modulepreload" href="v/d96112b2ca/config.js"><link rel="modulepreload" href="v/d96112b2ca/schools.js"><link rel="modulepreload" href="v/d96112b2ca/net.js"><link rel="modulepreload" href="v/d96112b2ca/menu.js"><link rel="modulepreload" href="v/d96112b2ca/hud.js"><link rel="modulepreload" href="v/d96112b2ca/day.js"><link rel="modulepreload" href="v/d96112b2ca/touch.js"><link rel="modulepreload" href="v/d96112b2ca/start.js"><link rel="modulepreload" href="v/d96112b2ca/tries.js"><link rel="modulepreload" href="v/d96112b2ca/tier.js"><link rel="modulepreload" href="v/d96112b2ca/loader.js"></head>
+<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/269ea4656a/still.jpg">
+<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/269ea4656a/icon.svg" type="image/svg+xml">
+<link rel="preload" href="v/269ea4656a/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/269ea4656a/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="v/269ea4656a/style.css">
+<link rel="modulepreload" href="v/269ea4656a/gate.js"><link rel="modulepreload" href="v/269ea4656a/app.js"><link rel="modulepreload" href="v/269ea4656a/config.js"><link rel="modulepreload" href="v/269ea4656a/schools.js"><link rel="modulepreload" href="v/269ea4656a/net.js"><link rel="modulepreload" href="v/269ea4656a/menu.js"><link rel="modulepreload" href="v/269ea4656a/hud.js"><link rel="modulepreload" href="v/269ea4656a/day.js"><link rel="modulepreload" href="v/269ea4656a/touch.js"><link rel="modulepreload" href="v/269ea4656a/start.js"><link rel="modulepreload" href="v/269ea4656a/tries.js"><link rel="modulepreload" href="v/269ea4656a/again.js"><link rel="modulepreload" href="v/269ea4656a/tier.js"><link rel="modulepreload" href="v/269ea4656a/loader.js"></head>
 <body class="at-door">
 <canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
@@ -77,12 +77,20 @@
     <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year.</p>
   </form>
 
+  <section id="stopped" aria-labelledby="stoppedhead">
+    <h2 id="stoppedhead">The campus does not fit at the moment</h2>
+    <p id="stoppedsay"></p><p id="stoppedhelp"></p>
+    <button id="tryagain" class="go" type="button">Try again</button>
+  </section>
+
   <p id="lighter" class="small" role="status" hidden></p>
   <p id="fetching" class="small" aria-hidden="true"></p>
+  <div id="report" class="small" hidden><button id="reportsend" type="button">Send what went wrong</button><p id="reportsay" role="status"></p><details id="reportall"><summary>What is sent</summary><pre id="reportwhat"></pre></details></div>
 </main>
 
 <section id="loading" hidden aria-labelledby="loadhead">
   <h2 id="loadhead">On the way to campus</h2>
+  <p id="calm" role="status" hidden></p>
   <p id="loadsay" role="status"></p><div class="bar" id="loadbar"><i></i></div>
   <dl id="keys"></dl>
 </section>
@@ -91,5 +99,5 @@
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
 <noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
-<script type="module">import('./v/d96112b2ca/gate.js');</script>
+<script type="module">import('./v/269ea4656a/gate.js');</script>
 </body></html>
