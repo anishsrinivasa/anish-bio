@@ -1,0 +1,24 @@
+// What the door asks where the maker could not tell from the photo (tell.doubts of make.js): one kind line, and a small drawn head for each answer: always the same head from the side in one tone, only what is on it differs. The answers are the words of choices.hairKind.
+const HEAD = '<path class="skin" d="M20 20C17 25 17 28 16.2 31L13 36.6C12.7 38 14.6 38.3 15.8 38.5C15 41 15.2 44 16.6 46C18.5 47.6 23 47 26 46.6C28.5 48 28.6 53 27 60L47 60C45 54 45 48 46.5 43C52 36 52 23 47 16C41 8 24 9 20 20Z"/>', EAR = '<path class="skin ear" d="M35.5 31.5C35 27.5 41 27 41.2 31.5C41.3 34.5 39 37.5 37 36.8C35.8 36.3 35.8 34 35.5 31.5Z"/>';
+const TOP = 'M18.6 23C17.5 11 27 5.5 35 5.5C47.5 5.5 54 14.5 53 27C52.6 33 50.5 38 46.8 42', LINE = 'C45 39 43.5 36 43 32.5C41.5 28 37 26 34.5 30C34.5 25 33 20.5 30 18C27 20 22 20.5 18.6 23Z', SHORT = `<path d="${TOP}${LINE}"/>`;
+const lines = (d, w = 1.6) => `<path class="cut" stroke-width="${w}" d="${d}"/>`, rounds = (r, ...at) => at.map(([x, y, q = r]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join(''), ropes = (...d) => `<path class="rope gap" d="${d.join('')}"/><path class="rope" d="${d.join('')}"/>`;
+const DRAWN = {
+  short: HEAD + SHORT + EAR,
+  tied: HEAD + '<path d="M50 17C57 11 63.5 18 62 30C61 39 58.5 46 54 51C55 43 54.5 34 49.5 26Z"/>' + SHORT + EAR + lines('M24 17C33 12 43 14 50 21M34 22C40 19 46 20 51 24M49.3 15.5C52.5 18.5 53.5 22.5 52.8 27'),
+  curls: HEAD + rounds(6, [22, 16.5], [28, 10.5], [36, 7.5, 6.5], [44.5, 10, 6.5], [51, 16.5, 6.5], [54, 25, 6.5], [53, 34], [49, 41, 5.5], [31, 17], [39, 16, 7], [45, 22, 7], [46, 31, 6]) + EAR + lines('M20 17a4 4 0 1 1 5 3M31 9a4 4 0 1 1 5 4M43 9a4 4 0 1 1 4 5M50 20a4 4 0 1 1 3 5M36 18a4 4 0 1 1 5 3M47 32a4 4 0 1 1 3 5'),
+  locs: HEAD + SHORT + ropes('M37 14C40 22 43 30 42.5 52') + ropes('M41 12C46 22 48.5 34 47.5 55') + ropes('M45 13C51 23 53.5 34 52.5 54') + ropes('M48 16C55 25 58 36 57.5 51') + ropes('M33 9C27 11 22 15 19.5 25') + ropes('M37 8C32 11 28 15 26.5 22'),
+  waves: HEAD + '<path d="M18.6 23C17.5 11 27 5.5 35 5.5C47.5 5.5 54.5 13 54 23C53.8 28 57.5 30 57 35C56.6 39 53.5 41 55 46C56 49.5 54.5 53 51 54C46 55.5 40 54 38 50C36.3 46 39.5 43 38.5 39C37.5 35.5 33.5 34 34.5 30C35 25 33 20.5 30 18C27 20 22 20.5 18.6 23Z"/>' + lines('M36 12C43 18 40 24 44 29C48 34 42 39 45 44C46 46 46 48 45 50M42 11C49 17 46 23 50 28C54 33 48 38 50.5 43C51.3 45 51 47 50.5 49'),
+  hair: HEAD + SHORT + EAR,
+  cap: HEAD + '<path d="M46 27C52 26 53 27 52.5 30C52 35 50 39 46.8 42C45 39 43.5 36 43 32.5Z"/><path d="M18 21C17.5 9 27 4 35.5 4C47 4 54 12 53.5 24.5C43 21.5 30 21 20.5 22.5C14 23 8 24.5 4.5 27C2.5 24 9 20.5 18 21Z"/>' + EAR + lines('M18.5 20.5C30 18.5 43 19 53 22M35.5 4.5C31 8 29 13 28.8 18.5'),
+  scarf: HEAD + '<path d="M19.5 23C17 10 27 4 36 4C49 4 57 14 56 28C55.5 38 57 48 60 58C49 62 32 62 21 58C22.5 54 24 50.5 25.5 47.5C31 45.5 34 40 33.5 33C33 27 30 21 26 18.5C23.5 19.5 21 21 19.5 23Z"/>' + lines('M30 9C39 13 44 24 42 36C41 43 37 48 29 51M42 8C49 16 51 28 48.5 39C47 46 43 52 34 56'),
+};
+const NAMES = { short: 'Short', tied: 'Tied back', curls: 'Curls', locs: 'Locs', waves: 'Waves', hair: 'Hair', cap: 'Cap', scarf: 'Scarf' };
+const LINES = { tied: 'We were not sure about your hair. Which is it?', curls: 'We were not sure what your hair is like. Which comes nearest?', cover: 'We were not sure what is on your head. Which is it?' };
+
+// doubt: {ask, took, of}; answer(which): after a click. -> the question as an element, or null where nothing is known of it. The arrows go from one picture to the next and choose nothing: a choice makes the head again
+export function question({ ask, took, of }, answer) {
+  const all = (of || []).filter(k => DRAWN[k]); if (!LINES[ask] || all.length < 2) return null; const make = (tag, more, inside = '') => { const e = document.createElement(tag); for (const k in more) e.setAttribute(k, more[k]); e.innerHTML = inside; return e; }, box = make('div', { id: 'doubt' }), row = make('div', { class: 'kinds', role: 'radiogroup', 'aria-labelledby': 'doubtask', 'data-keys': '' }), first = Math.max(0, all.indexOf(took));
+  const each = all.map((k, i) => make('button', { type: 'button', role: 'radio', value: k, 'aria-checked': String(k === took), tabindex: i === first ? '0' : '-1' }, `<svg viewBox="0 0 66 62" aria-hidden="true">${DRAWN[k]}</svg><span>${NAMES[k]}</span>`)); each.forEach(b => b.onclick = () => answer(b.value)); row.append(...each);
+  const keys = q => { const e = q.detail?.key ? q.detail : q, to = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], at = each.indexOf(document.activeElement); if (!to || at < 0) return; e.preventDefault(); const b = each[(at + to + each.length) % each.length]; for (const o of each) o.tabIndex = o === b ? 0 : -1; b.focus(); }; row.addEventListener('key', keys); row.addEventListener('keydown', keys);
+  box.append(make('p', { id: 'doubtask' }, LINES[ask]), row); return box;
+}
