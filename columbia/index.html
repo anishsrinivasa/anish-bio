@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8"><title>Morningside: walk Columbia together</title>
 <meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on laptops and desktop computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/269ea4656a/still.jpg">
-<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/269ea4656a/icon.svg" type="image/svg+xml">
-<link rel="preload" href="v/269ea4656a/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/269ea4656a/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="v/269ea4656a/style.css">
-<link rel="modulepreload" href="v/269ea4656a/gate.js"><link rel="modulepreload" href="v/269ea4656a/app.js"><link rel="modulepreload" href="v/269ea4656a/config.js"><link rel="modulepreload" href="v/269ea4656a/schools.js"><link rel="modulepreload" href="v/269ea4656a/net.js"><link rel="modulepreload" href="v/269ea4656a/menu.js"><link rel="modulepreload" href="v/269ea4656a/hud.js"><link rel="modulepreload" href="v/269ea4656a/day.js"><link rel="modulepreload" href="v/269ea4656a/touch.js"><link rel="modulepreload" href="v/269ea4656a/start.js"><link rel="modulepreload" href="v/269ea4656a/tries.js"><link rel="modulepreload" href="v/269ea4656a/again.js"><link rel="modulepreload" href="v/269ea4656a/tier.js"><link rel="modulepreload" href="v/269ea4656a/loader.js"></head>
+<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/9037302355/still.jpg">
+<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/9037302355/icon.svg" type="image/svg+xml">
+<link rel="preload" href="v/9037302355/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/9037302355/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="v/9037302355/style.css">
+<link rel="modulepreload" href="v/9037302355/gate.js"><link rel="modulepreload" href="v/9037302355/app.js"><link rel="modulepreload" href="v/9037302355/config.js"><link rel="modulepreload" href="v/9037302355/schools.js"><link rel="modulepreload" href="v/9037302355/net.js"><link rel="modulepreload" href="v/9037302355/menu.js"><link rel="modulepreload" href="v/9037302355/hud.js"><link rel="modulepreload" href="v/9037302355/day.js"><link rel="modulepreload" href="v/9037302355/touch.js"><link rel="modulepreload" href="v/9037302355/start.js"><link rel="modulepreload" href="v/9037302355/tries.js"><link rel="modulepreload" href="v/9037302355/again.js"><link rel="modulepreload" href="v/9037302355/tier.js"><link rel="modulepreload" href="v/9037302355/loader.js"></head>
 <body class="at-door">
 <canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
@@ -60,11 +60,19 @@
         <label class="tile own"><input type="radio" name="who" value="own"><span class="pic"><canvas id="ownthumb" width="198" height="264" hidden></canvas><svg id="ownicon" viewBox="0 0 36 48" aria-hidden="true"><path d="M18 14c3.2 0 5.2 2.5 5.2 6s-2.2 7-5.2 7-5.2-3.5-5.2-7 2-6 5.2-6zM8 37c.6-4.8 4.2-7 10-7s9.4 2.2 10 7M28 9v6M25 12h6"/></svg></span><span class="cap">Your face</span></label>
       </div>
       <div id="studio" hidden>
-        <div id="bustbox"><canvas id="bust" width="480" height="576" role="img" aria-label="The character made from your photo"></canvas><div id="making" hidden><p id="makesay" role="status"></p><div class="bar"><i></i></div></div></div>
+        <div id="couple">
+          <figure id="given"><canvas id="shown" width="480" height="576" role="img" aria-label="Your photo"></canvas><figcaption>Your photo</figcaption></figure>
+          <figure><div id="bustbox"><canvas id="bust" width="480" height="576" role="img" aria-label="The character made from your photo"></canvas><div id="making" hidden><p id="makesay" role="status"></p><div class="bar"><i></i></div></div></div><figcaption>On campus</figcaption></figure>
+        </div>
         <div class="side">
           <p id="ask">A clear photo from the front works best.</p>
           <div class="row"><button id="pick" type="button">Choose a photo</button><button id="shoot" type="button" hidden>Take a photo</button></div>
           <div id="bodies" role="radiogroup" aria-label="Body" hidden></div>
+          <div id="tune" hidden>
+            <label for="hairpick">Hair<select id="hairpick"></select></label><label for="hairhue" class="hue">Colour<input id="hairhue" type="color"></label>
+            <label for="glasspick">Glasses<select id="glasspick"></select></label><label for="glasshue" class="hue">Colour<input id="glasshue" type="color"></label>
+            <label for="buildpick">Build<select id="buildpick"><option value="0.92">Slim</option><option value="1">Medium</option><option value="1.1">Broad</option></select></label>
+          </div>
           <label id="consentrow" class="check" hidden><input id="consent" type="checkbox"><span>This is me, or I may use this photo, and everyone may see the face made from it.</span></label>
           <p class="small">The photo itself never leaves this device: the face is made from it right here. Only that face is sent, and everyone on campus can see it with your name.</p>
         </div>
@@ -99,5 +107,5 @@
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
 <noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
-<script type="module">import('./v/269ea4656a/gate.js');</script>
+<script type="module">import('./v/9037302355/gate.js');</script>
 </body></html>
