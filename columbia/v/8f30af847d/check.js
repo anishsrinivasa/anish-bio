@@ -1,0 +1,82 @@
+// "Test this device" (?check=1): the campus is loaded as for a walk, then the camera goes a fixed way past its heavy places (src/check.cpp), and the page says how that went. Nothing is sent unless the player presses "Send result"; what would be sent can be read there.
+import { LOCAL, file } from './config.js';
+import { NAMES } from './tier.js';
+import { browserKind, clean, less, numbers, plan, send as post, spent, start } from './start.js';
+const PLACES = ['way', 'avery', 'low', 'lawn', 'broadway'], canvas = document.getElementById('canvas'), el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+document.head.append(Object.assign(el('link'), { rel: 'stylesheet', href: file('check.css') })); document.title = 'Morningside: test this device'; document.body.className = 'testing'; document.getElementById('door').hidden = true;
+const box = el('main', null, 'check'), head = el('h1', 'Test this device'), words = el('p'), bar = el('div', null, 'bar'), fill = el('i'), more = el('div', null, 'more'), row = el('div', null, 'row'), small = el('p', null, 'small'); bar.append(fill); words.setAttribute('role', 'status'); box.append(head, words, bar, more, row, small); document.body.append(box);
+const strip = el('div', null, 'strip'), sName = el('b'), sTime = el('span'); strip.append(sName, sTime); strip.hidden = true; document.body.append(strip);
+const button = (text, act, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = () => act(b); return b; }, link = () => { const a = el('a', 'Go to campus'); a.href = location.pathname; return a; }, progress = f => { fill.style.transform = `scaleX(${Math.max(0, Math.min(1, f || 0))})`; };
+export const fps = ms => ms > 0 ? Math.round(1000 / ms) : 0;
+
+export function read(engine) {      // check_state(), see docs/ONLINE.md
+  const p = engine._check_state() >>> 2, h = engine.HEAPF32, wide = h[p + 5], rows = []; for (let k = 0; k <= h[p + 4]; k++) { const o = p + 6 + k * wide; rows.push({ frames: h[o], mean: h[o + 1], middle: h[o + 2], late: h[o + 3], worst: h[o + 4], longest: h[o + 5], lines: h[o + 6], left: h[o + 7] }); }
+  return { state: h[p], t: h[p + 1], all: h[p + 2], place: h[p + 3], rows };
+}
+// Smooth: 50 pictures a second or more, and 99 of 100 of them within a thirtieth of a second. Too slow: fewer than 24, or stutter that a walk is no pleasure with.
+export function verdict(rows) {
+  const w = rows[0], ok = w.mean <= 20 && w.worst <= 34.5, low = w.mean > 41 || w.worst > 120, least = Math.min(...rows.slice(1).map(r => r.lines)), work = Math.max(...rows.slice(1).map(r => r.left));
+  return low ? 'slow' : ok && least > .84 && work === 0 ? 'smooth' : 'lowered';
+}
+const SAY = { smooth: ['Runs smoothly', 'This device keeps up with the campus at the detail it has chosen.'], lowered: ['Runs, with settings lowered', 'The campus drew fewer pixels or left out some detail to keep up. It stays the same place.'], slow: ['Too slow', 'This device does not keep up with the campus. Closing other tabs and apps, or plugging in the charger, can help.'] };
+const one = v => Math.round(v * 10) / 10;
+export function result(engine, r) {
+  const n = numbers(engine); return { v: 1, gpu: clean(plan.gpu), screen: [screen.width, screen.height, Math.round((devicePixelRatio || 1) * 100) / 100], browser: browserKind(), tier: n?.tier ?? plan.tier, drawn: n ? n.drawn : [canvas.width, canvas.height], lines: Math.round(Math.min(1, r.rows[0].lines) * 100) / 100, left: Math.max(...r.rows.map(q => q.left)),
+    places: Object.fromEntries(PLACES.map((p, k) => [p, [r.rows[k].mean, r.rows[k].middle, r.rows[k].late, r.rows[k].worst].map(one)])), load: one(engine.loadSeconds), mb: one((engine.downloaded || 0) / 1e6), kept: (engine.fetched ?? engine.downloaded) < engine.downloaded / 2, trial: plan.speed ? [plan.speed.fill, plan.speed.tri, plan.speed.band] : null };
+}
+// ---- what holds a device up. check_more(), see docs/ONLINE.md: for the way and each place the page's own work and that of the graphics card; then two seconds at each place with every pixel and nothing left out, and at the slowest with a quarter of the pixels
+export function readMore(engine) {
+  if (!engine._check_more) return null; const p = engine._check_more() >>> 2, h = engine.HEAPF32, n = h[p + 4] + 1, wide = h[p + 5], row = (part, k) => { const o = p + 6 + (part * n + k) * wide; return [...h.subarray(o, o + wide)]; }, ms = v => v < 0 ? null : v;
+  const way = [], full = []; for (let k = 0; k < n; k++) { const a = row(0, k), b = row(1, k); way.push({ pictures: a[0], page: a[1], card: ms(a[2]), lines: a[3], left: a[4], goal: a[5], draws: a[6], triangles: a[7] }); full.push({ pictures: b[0], mean: b[1], late: b[2], page: b[3], card: ms(b[4]), draws: b[5], triangles: b[6], place: b[7] }); }
+  return { state: h[p], t: h[p + 1], all: h[p + 2], place: h[p + 3], way, full: full.slice(1), few: full[0] };
+}
+// 'none': it keeps up with everything; 'card': the pixels; 'page': the browser's own work, on the page or behind it, where it hands on to the card; '' it cannot be said. Judged at the slowest place, by the card's clock if there is one, else by whether a quarter of the pixels goes quicker
+export function holdsUp(m) {
+  const w = m?.full.find(r => r.place === m.few.place), quicker = m?.few.pictures && m.few.mean < .85 * w?.mean; if (!w?.pictures) return ''; if (Math.max(...m.full.map(r => r.mean)) <= 18.7) return 'none'; if (w.card !== null && w.card > .6 * w.mean && w.card >= w.page) return 'card'; if (w.card === null && quicker) return 'card'; /* also where the page seems to work all the time: in some browsers it waits in its calls for the card */ return w.card !== null || w.page > .8 * w.mean || m.few.pictures ? 'page' : '';
+}
+const WHY = { none: 'With every pixel and all detail it keeps up as well.', card: 'What holds this device up is the graphics card: the number of pixels.', page: 'What holds this device up is the browser\u2019s own work, not the graphics card: fewer pixels would not help.' };
+// what of it is sent, beside result()
+export function resultMore(m) {
+  const three = (r, v) => [...v, one(r.page), r.card === null ? null : one(r.card)], much = r => [Math.round(r.draws), Math.round(r.triangles / 1000)];
+  return { way: m.way.map(r => [...three(r, []), Math.round(Math.min(1, r.lines) * 100) / 100, r.left, r.goal, ...much(r)]), full: Object.fromEntries(PLACES.slice(1).map((p, k) => [p, [...three(m.full[k], [one(m.full[k].mean), one(m.full[k].late)]), ...much(m.full[k])]])), few: m.few.pictures ? [PLACES[m.few.place], one(m.few.mean)] : null };
+}
+const HEADS = ['heads0', 'heads8', 'heads20'];      // rows behind the four places, where the engine has heads of players' own to show
+function withMore(what, m, rows = []) { const heads = rows.length >= PLACES.length + 3 ? rows.slice(PLACES.length, PLACES.length + 3) : []; if (!m || m.state !== 2) return what; const { way, full, few } = resultMore(m); return { ...what, v: 2, places: Object.fromEntries(PLACES.map((p, k) => [p, [...what.places[p], ...way[k]]]).concat(heads.map((r, k) => [HEADS[k], [r.mean, r.middle, r.late, r.worst].map(one)]))), full, few }; }
+function tellMore(m) {      // the line, and the table of the second round
+  if (!m || m.state !== 2) return []; const why = WHY[holdsUp(m)], t = el('table'), top = el('tr'), ms = v => v === null ? '\u2013' : String(one(v)); for (const x of ['With every pixel and all detail', 'pictures a second', 'the page works, ms', 'the card works, ms']) top.append(el('th', x)); t.append(top);
+  m.full.forEach((r, k) => { const line = el('tr'); line.append(el('th', m.names[k]), el('td', fps(r.mean)), el('td', ms(r.page)), el('td', ms(r.card))); t.append(line); }); return [...why ? [el('p', why, 'why')] : [], t];
+}
+// After the way, when the engine can: -> what readMore says, or null when somebody began anew or it is another engine
+async function second(engine, mine) {
+  if (!engine._check_full) return null; engine._check_full(); for (;;) { await new Promise(r => setTimeout(r, 200)); if (mine !== going) return null; const m = readMore(engine); if (m.state !== 1) return m.state === 2 ? { ...m, names: m.full.map(r => engine.UTF8ToString(engine._check_place(r.place))) } : null; sName.textContent = 'With all detail'; sTime.textContent = `${Math.floor(m.t)} of ${Math.round(m.all)} s`; strip.style.setProperty('--at', m.t / m.all); }
+}
+async function send(b, what) {
+  b.disabled = true; small.textContent = 'Sending.'; try { await post(what).catch(e => { if (e.status !== 400 || what.v !== 2) throw e; const { full, few, ...old } = what; return post({ ...old, v: 1, places: Object.fromEntries(PLACES.map(p => [p, what.places[p].slice(0, 4)])) }); }); /* a server from before v 2 */ b.remove(); small.textContent = 'Sent. Thank you, this helps to make the campus run well on devices like yours.'; }
+  catch (e) { b.disabled = false; small.textContent = e.message; }
+}
+function tell(engine, r, m) {
+  const [say, how] = SAY[verdict(r.rows)], w = r.rows[0], n = numbers(engine), what = withMore(result(engine, r), m, r.rows); box.hidden = false; strip.hidden = true; bar.hidden = true; head.textContent = say; words.textContent = how;
+  const list = el('dl'); for (const [k, v] of [['Average', `${fps(w.mean)} pictures a second`], ['Slowest 1 %', `${fps(w.worst)} pictures a second`], ['Loading', `${one(engine.loadSeconds)} s${what.kept ? ', most of it was here already' : ''}`], ['Detail', `${NAMES[what.tier]}, ${what.drawn.join(' x ')} pixels drawn`]]) list.append(el('dt', k), el('dd', v));
+  const t = el('table'), top = el('tr'); for (const x of ['', 'average', 'slowest 1 %']) top.append(el('th', x)); t.append(top); for (let k = 1; k < r.rows.length; k++) { const q = r.rows[k], line = el('tr'); line.append(el('th', engine.UTF8ToString(engine._check_place(k))), el('td', fps(q.mean)), el('td', fps(q.worst))); t.append(line); }
+  const all = el('details'), pre = el('pre', JSON.stringify(what, null, 1).replace(/\n\s+(?=[\d.\]])/g, ' ')); all.append(el('summary', 'What is sent'), pre); more.replaceChildren(list, t, ...tellMore(m), all);
+  row.replaceChildren(button('Send result', b => send(b, what), 'go'), button('Test again', () => walk(engine)), link()); small.textContent = 'Sent are the name of the graphics chip, the size of the screen, the kind of browser, the numbers above and how quickly this device drew three small pictures at the start. No name, no account, no address. The server keeps the day beside them and nothing else.';
+  if (LOCAL) window.morningside = { engine, result: what, verdict: verdict(r.rows), plan };
+}
+const LESS = ' Closing other programs that use the graphics card helps. The next try comes with a little less detail.'; let going = 0;
+// What is only done once after a jump into the world is no part of how the walk runs: the rest of the world comes first, then the camera waits at its first place until nothing new is made there. Sounds and the light of other hours wait until the end
+async function settle(engine, mine) {
+  box.hidden = true; strip.hidden = false; engine._on_keys?.(0); sName.textContent = 'Getting ready'; sTime.textContent = ''; strip.style.setProperty('--at', 0); await Promise.race([engine.whole, new Promise(r => setTimeout(r, 20000))]); if (mine !== going) return; let over; engine.hush = new Promise(r => over = r); calm = over;
+  if (!engine._check_ahead) return; engine._check_ahead(8); const t0 = performance.now(); while (mine === going && engine._check_ahead(0) && performance.now() - t0 < 30000) await new Promise(r => setTimeout(r, 100));
+}
+let calm = null; const loud = () => { calm?.(); calm = null; };
+async function walk(engine) {
+  const mine = ++going; loud(); let away = document.hidden; const seen = () => { if (document.hidden) away = true; else if (away && mine === going) { away = false; document.removeEventListener('visibilitychange', seen); walk(engine); } }; document.addEventListener('visibilitychange', seen);      // nothing is drawn behind other windows: from the beginning again
+  await settle(engine, mine); if (mine !== going || away) return; box.hidden = true; strip.hidden = false; engine._on_keys?.(0); engine._check_clear?.(); engine._check_start();
+  const over = () => { clearInterval(id); document.removeEventListener('visibilitychange', seen); }, id = setInterval(() => { if (mine !== going) return over(); const r = read(engine); if (r.state === 2) { clearInterval(id); second(engine, mine).then(m => { over(); if (mine === going) { loud(); tell(engine, r, m); } }); return; } sName.textContent = r.place ? engine.UTF8ToString(engine._check_place(r.place)) : 'On the way'; sTime.textContent = `${Math.floor(r.t)} of ${Math.round(r.all)} s`; strip.style.setProperty('--at', r.t / r.all); }, 250);
+}
+words.textContent = 'The campus is drawn on your own device. A walk of about 40 seconds past four busy places shows whether it keeps up. Please leave this window in front.'; row.append(link()); small.textContent = 'Nothing is sent unless you press a button at the end.';
+const say = el('p', 'Getting ready', 'say'); bar.after(say);
+try {
+  const engine = await start({ canvas, onProgress(text, f) { say.textContent = text; progress(f); }, onLost(e) { going++; strip.hidden = true; box.hidden = false; bar.hidden = true; more.replaceChildren(); head.textContent = 'The test stopped'; words.textContent = e.message + (e.away ? '' : LESS); row.replaceChildren(button('Test again', () => location.reload(), 'go'), link()); small.textContent = ''; } });
+  say.remove(); if (new URLSearchParams(location.search).has('fps')) (await import('./fps.js')).show(engine); if (!engine._check_start) throw Error('This version of the campus cannot be tested.'); if (plan.words) small.textContent = plan.words; walk(engine);
+} catch (e) { console.warn(e); if (!spent() || !row.querySelector('.go')) { bar.hidden = true; say.remove(); head.textContent = 'The campus does not run here'; words.textContent = e.message + (less(e) ? LESS : ''); row.replaceChildren(button('Try again', () => location.reload(), 'go'), link()); small.textContent = ''; } }
