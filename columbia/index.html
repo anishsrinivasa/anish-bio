@@ -2,12 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><title>Morningside: walk Columbia together</title>
 <meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on laptops and desktop computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/7a06cf9e3c/still.jpg">
-<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/7a06cf9e3c/icon.svg" type="image/svg+xml">
-<link rel="preload" href="v/7a06cf9e3c/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/7a06cf9e3c/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/e31f4c1bcb/still.jpg">
+<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/e31f4c1bcb/icon.svg" type="image/svg+xml">
+<link rel="preload" href="v/e31f4c1bcb/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/e31f4c1bcb/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.dataset.season = 'winter winter winter spring spring summer summer summer summer autumn autumn winter'.split(' ')[new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric' }).format() - 1];</script>
-<link rel="stylesheet" href="v/7a06cf9e3c/style.css">
-<link rel="modulepreload" href="v/7a06cf9e3c/gate.js"><link rel="modulepreload" href="v/7a06cf9e3c/app.js"><link rel="modulepreload" href="v/7a06cf9e3c/config.js"><link rel="modulepreload" href="v/7a06cf9e3c/schools.js"><link rel="modulepreload" href="v/7a06cf9e3c/net.js"><link rel="modulepreload" href="v/7a06cf9e3c/menu.js"><link rel="modulepreload" href="v/7a06cf9e3c/hud.js"><link rel="modulepreload" href="v/7a06cf9e3c/day.js"><link rel="modulepreload" href="v/7a06cf9e3c/touch.js"><link rel="modulepreload" href="v/7a06cf9e3c/start.js"><link rel="modulepreload" href="v/7a06cf9e3c/tries.js"><link rel="modulepreload" href="v/7a06cf9e3c/again.js"><link rel="modulepreload" href="v/7a06cf9e3c/tier.js"><link rel="modulepreload" href="v/7a06cf9e3c/loader.js"></head>
+<link rel="stylesheet" href="v/e31f4c1bcb/style.css">
+<link rel="modulepreload" href="v/e31f4c1bcb/gate.js"><link rel="modulepreload" href="v/e31f4c1bcb/app.js"><link rel="modulepreload" href="v/e31f4c1bcb/config.js"><link rel="modulepreload" href="v/e31f4c1bcb/schools.js"><link rel="modulepreload" href="v/e31f4c1bcb/net.js"><link rel="modulepreload" href="v/e31f4c1bcb/menu.js"><link rel="modulepreload" href="v/e31f4c1bcb/hud.js"><link rel="modulepreload" href="v/e31f4c1bcb/chat.js"><link rel="modulepreload" href="v/e31f4c1bcb/say.js"><link rel="modulepreload" href="v/e31f4c1bcb/day.js"><link rel="modulepreload" href="v/e31f4c1bcb/touch.js"><link rel="modulepreload" href="v/e31f4c1bcb/start.js"><link rel="modulepreload" href="v/e31f4c1bcb/tries.js"><link rel="modulepreload" href="v/e31f4c1bcb/again.js"><link rel="modulepreload" href="v/e31f4c1bcb/tier.js"><link rel="modulepreload" href="v/e31f4c1bcb/loader.js"></head>
 <body class="at-door">
 <canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
@@ -17,6 +17,14 @@
   <button id="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.3-4 2.9-6.2 6.5-6.2s6.2 2.2 6.5 6.2zM16 4.8a3.4 3.4 0 0 1 0 6.5M17.8 14c2.3.7 3.6 2.7 3.8 6"/></svg><b id="pillcount">1</b><kbd>Tab</kbd></button>
   <button id="dayopen" type="button" aria-label="Day, weather and settings" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M9 2.4v1.4M2.4 9h1.4M4.3 4.3l1 1M13.7 4.3l-1 1M4.3 13.7l1-1M10.5 19.5h7.2a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.7 1.3 2.7 2.7 0 0 0 1.2 5.3z"/></svg></button>
   <p id="note" role="status" hidden><span id="notetext"></span> <button id="noteact" type="button" hidden></button></p>
+  <button id="chatopen" type="button" aria-label="Write to the others" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4.5 3.6V16H4z"/><path d="M8 9h8M8 12h5"/></svg></button>
+  <section id="chat" aria-label="Chat" hidden>
+    <div id="chatlog" role="log" aria-live="polite" aria-relevant="additions" aria-label="What was said"></div>
+    <div id="chatwho" hidden><b></b><button type="button" data-act="mute"></button><button type="button" data-act="report">Report</button></div>
+    <ul id="chatpick" role="listbox" aria-label="Who is meant?" hidden></ul>
+    <p id="chatsay" role="status" hidden></p>
+    <form id="chatbar" hidden autocomplete="off"><label for="chatinput" id="chatto">Everyone</label><input id="chatinput" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Message everyone, or /dm name message" aria-describedby="chatsay"></form>
+  </section>
   <div id="pads" hidden>
     <button type="button" data-pad="sit" aria-label="Sit down" hidden><svg viewBox="0 0 24 24"><circle cx="8.6" cy="4.4" r="1.9"/><path d="M8.6 8.4v6h6.2v5.4M4.4 11.4v6.4h7M11 11h3.2"/></svg><span></span></button>
     <button type="button" data-pad="hand" aria-label="Wave. Hold for more"><svg viewBox="0 0 24 24"><path d="M8 13V5.8a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11V5.6a1.4 1.4 0 0 1 2.8 0V12.5V9a1.4 1.4 0 0 1 2.8 0v6.2c0 3.6-2.3 6-5.8 6-2.6 0-4.1-1-5.4-3.2l-3-5.2a1.4 1.4 0 0 1 2.4-1.4z"/></svg></button>
@@ -34,6 +42,7 @@
     <div class="scroll"><ul id="here"></ul><details id="awayrow"><summary><span id="awaycount"></span></summary><ul id="away"></ul></details></div>
     <footer><button id="edit" type="button">Edit character</button><button id="pair" type="button">Use on another device</button><button id="logout" type="button">Leave campus</button><button id="erase" class="grave" type="button">Delete character</button>
       <div id="find"><label><input type="checkbox" id="findable"> Others may see in this list where I am</label></div>
+      <div id="talk" hidden><label><input type="checkbox" id="chaton"> Chat</label><label><input type="checkbox" id="cover"> Cover swear words</label></div>
       <div id="device"><label for="detail">Detail</label><select id="detail"><option value="">Automatic</option><option value="0">Light</option><option value="1">Standard</option><option value="2">High</option></select><span id="detailsay" class="small" role="status"></span><a href="?check=1">Test this device</a></div></footer>
   </section>
 </div>
@@ -52,6 +61,7 @@
     <canvas id="backface" width="264" height="352" aria-hidden="true"></canvas>
     <div><p>Welcome back,</p><h2 id="backname"></h2><p id="backschool"></p></div>
     <button id="reenter" class="go" type="button">Enter campus</button>
+    <p class="ages">For ages 13 and up.</p>
     <div class="row"><button id="backedit" class="plain" type="button">Edit character</button><button id="notme" class="plain" type="button">Not me</button><button id="backerase" class="plain" type="button">Delete character</button></div>
     <p id="backsay" class="err" role="alert"></p>
   </section>
@@ -84,9 +94,16 @@
       <p id="whoerr" class="err"></p>
     </fieldset>
     <input id="file" type="file" accept="image/*" hidden><input id="camera" type="file" accept="image/*" capture="user" hidden>
-    <div class="enter"><p id="formerr" class="err" role="alert"></p><button id="enter" class="go" type="submit">Enter campus</button><button id="cancel" class="plain" type="button" hidden>Cancel</button></div>
+    <div class="enter"><p id="formerr" class="err" role="alert"></p><button id="enter" class="go" type="submit">Enter campus</button><p class="ages">For ages 13 and up.</p><button id="cancel" class="plain" type="button" hidden>Cancel</button></div>
     <button id="have" class="plain" type="button">I already have a character</button>
     <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year.</p>
+    <details id="chatprivacy" class="small"><summary>What happens to what you write</summary>
+      <p>The campus and its chat are for ages 13 and up.</p>
+      <p>What you write to everyone is seen by everyone on campus and kept for up to an hour, so that those who come in can read along. The hosting company’s backup of the database reaches back 30 days.</p>
+      <p>Private messages pass through the server, which checks them for slurs and threats. They are not kept there, but whoever gets one can copy and report it.</p>
+      <p>A report goes to the owner of this page. It says who reported whom, with name, school and face, and holds the last 20 public lines, or for a private message the last 20 lines of that conversation. It is deleted after 30 days at the latest, even if the character is deleted before.</p>
+      <p>Whoever insults or threatens others cannot write for a while. Your browser and the server then keep a mark of it, which holds for your next character too. The server deletes its part a week after the silence is over.</p>
+    </details>
   </form>
 
   <section id="stopped" aria-labelledby="stoppedhead">
@@ -109,7 +126,7 @@
 <small id="credit">Unofficial recreation, not affiliated with Columbia University. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, NYC Open Data, New York State orthoimagery.</small>
 </div>
 
-<dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
+<dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><div id="askpick" role="radiogroup" hidden></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
 <noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
-<script type="module">import('./v/7a06cf9e3c/gate.js');</script>
+<script type="module">import('./v/e31f4c1bcb/gate.js');</script>
 </body></html>
