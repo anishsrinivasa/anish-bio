@@ -2,12 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><title>Morningside: walk Columbia together</title>
 <meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on laptops and desktop computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/8f30af847d/still.jpg">
-<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/8f30af847d/icon.svg" type="image/svg+xml">
-<link rel="preload" href="v/8f30af847d/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/8f30af847d/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/b3f089eb6d/still.jpg">
+<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/b3f089eb6d/icon.svg" type="image/svg+xml">
+<link rel="preload" href="v/b3f089eb6d/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/b3f089eb6d/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.dataset.season = 'winter winter winter spring spring summer summer summer summer autumn autumn winter'.split(' ')[new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric' }).format() - 1];</script>
-<link rel="stylesheet" href="v/8f30af847d/style.css">
-<link rel="modulepreload" href="v/8f30af847d/gate.js"><link rel="modulepreload" href="v/8f30af847d/app.js"><link rel="modulepreload" href="v/8f30af847d/config.js"><link rel="modulepreload" href="v/8f30af847d/schools.js"><link rel="modulepreload" href="v/8f30af847d/net.js"><link rel="modulepreload" href="v/8f30af847d/menu.js"><link rel="modulepreload" href="v/8f30af847d/hud.js"><link rel="modulepreload" href="v/8f30af847d/chat.js"><link rel="modulepreload" href="v/8f30af847d/say.js"><link rel="modulepreload" href="v/8f30af847d/mic.js"><link rel="modulepreload" href="v/8f30af847d/ring.js"><link rel="modulepreload" href="v/8f30af847d/day.js"><link rel="modulepreload" href="v/8f30af847d/touch.js"><link rel="modulepreload" href="v/8f30af847d/start.js"><link rel="modulepreload" href="v/8f30af847d/tries.js"><link rel="modulepreload" href="v/8f30af847d/again.js"><link rel="modulepreload" href="v/8f30af847d/tier.js"><link rel="modulepreload" href="v/8f30af847d/loader.js"></head>
+<link rel="stylesheet" href="v/b3f089eb6d/style.css">
+<link rel="modulepreload" href="v/b3f089eb6d/gate.js"><link rel="modulepreload" href="v/b3f089eb6d/app.js"><link rel="modulepreload" href="v/b3f089eb6d/config.js"><link rel="modulepreload" href="v/b3f089eb6d/schools.js"><link rel="modulepreload" href="v/b3f089eb6d/net.js"><link rel="modulepreload" href="v/b3f089eb6d/menu.js"><link rel="modulepreload" href="v/b3f089eb6d/hud.js"><link rel="modulepreload" href="v/b3f089eb6d/chat.js"><link rel="modulepreload" href="v/b3f089eb6d/say.js"><link rel="modulepreload" href="v/b3f089eb6d/mic.js"><link rel="modulepreload" href="v/b3f089eb6d/ring.js"><link rel="modulepreload" href="v/b3f089eb6d/day.js"><link rel="modulepreload" href="v/b3f089eb6d/touch.js"><link rel="modulepreload" href="v/b3f089eb6d/start.js"><link rel="modulepreload" href="v/b3f089eb6d/tries.js"><link rel="modulepreload" href="v/b3f089eb6d/again.js"><link rel="modulepreload" href="v/b3f089eb6d/tier.js"><link rel="modulepreload" href="v/b3f089eb6d/loader.js"></head>
 <body class="at-door">
 <canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
@@ -20,6 +20,12 @@
   <p id="note" role="status" hidden><span id="notetext"></span> <button id="noteact" type="button" hidden></button></p>
   <button id="ringopen" type="button" aria-label="Gestures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.8a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11V5.6a1.4 1.4 0 0 1 2.8 0V12.5V9a1.4 1.4 0 0 1 2.8 0v6.2c0 3.6-2.3 6-5.8 6-2.6 0-4.1-1-5.4-3.2l-3-5.2a1.4 1.4 0 0 1 2.4-1.4z"/></svg><kbd>G</kbd></button>
   <div id="ringlay" hidden></div>
+  <button id="photoopen" type="button" aria-label="Your telephone: take a photograph" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><circle cx="12" cy="8.6" r="2.7"/><path d="M10.4 18.6h3.2"/></svg><kbd>0</kbd></button>
+  <div id="photopads" hidden>
+    <button type="button" data-photo="0" aria-label="Put the telephone away"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <button type="button" data-photo="2" aria-label="Take the picture"><i></i></button>
+    <button type="button" data-photo="1" aria-label="Turn the telephone round"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.6L20 8.5M20 4v4.5h-4.5M20 13a8 8 0 0 1-14 4.6L4 15.5M4 20v-4.5h4.5"/></svg></button>
+  </div>
   <button id="chatopen" type="button" aria-label="Write to the others" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4.5 3.6V16H4z"/><path d="M8 9h8M8 12h5"/></svg></button>
   <section id="chat" aria-label="Chat" hidden>
     <div id="chatlog" role="log" aria-live="polite" aria-relevant="additions" aria-label="What was said"></div>
@@ -131,5 +137,5 @@
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><div id="askpick" role="radiogroup" hidden></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
 <noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
-<script type="module">import('./v/8f30af847d/gate.js');</script>
+<script type="module">import('./v/b3f089eb6d/gate.js');</script>
 </body></html>
