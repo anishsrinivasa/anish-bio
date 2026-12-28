@@ -2,12 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><title>Morningside: walk Columbia together</title>
 <meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on laptops and desktop computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/1c75bd80bc/still.jpg">
-<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/1c75bd80bc/icon.svg" type="image/svg+xml">
-<link rel="preload" href="v/1c75bd80bc/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/1c75bd80bc/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="https://anish.bio/columbia/v/c91f935ee8/still.jpg">
+<link rel="preconnect" href="https://campus.morningside.workers.dev" crossorigin><link rel="icon" href="v/c91f935ee8/icon.svg" type="image/svg+xml">
+<link rel="preload" href="v/c91f935ee8/fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v/c91f935ee8/fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.dataset.season = 'winter winter winter spring spring summer summer summer summer autumn autumn winter'.split(' ')[new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric' }).format() - 1];</script>
-<link rel="stylesheet" href="v/1c75bd80bc/style.css">
-<link rel="modulepreload" href="v/1c75bd80bc/gate.js"><link rel="modulepreload" href="v/1c75bd80bc/app.js"><link rel="modulepreload" href="v/1c75bd80bc/config.js"><link rel="modulepreload" href="v/1c75bd80bc/schools.js"><link rel="modulepreload" href="v/1c75bd80bc/net.js"><link rel="modulepreload" href="v/1c75bd80bc/menu.js"><link rel="modulepreload" href="v/1c75bd80bc/hud.js"><link rel="modulepreload" href="v/1c75bd80bc/chat.js"><link rel="modulepreload" href="v/1c75bd80bc/say.js"><link rel="modulepreload" href="v/1c75bd80bc/mic.js"><link rel="modulepreload" href="v/1c75bd80bc/ring.js"><link rel="modulepreload" href="v/1c75bd80bc/day.js"><link rel="modulepreload" href="v/1c75bd80bc/touch.js"><link rel="modulepreload" href="v/1c75bd80bc/start.js"><link rel="modulepreload" href="v/1c75bd80bc/tries.js"><link rel="modulepreload" href="v/1c75bd80bc/again.js"><link rel="modulepreload" href="v/1c75bd80bc/tier.js"><link rel="modulepreload" href="v/1c75bd80bc/loader.js"></head>
+<link rel="stylesheet" href="v/c91f935ee8/style.css">
+<link rel="modulepreload" href="v/c91f935ee8/gate.js"><link rel="modulepreload" href="v/c91f935ee8/app.js"><link rel="modulepreload" href="v/c91f935ee8/config.js"><link rel="modulepreload" href="v/c91f935ee8/schools.js"><link rel="modulepreload" href="v/c91f935ee8/net.js"><link rel="modulepreload" href="v/c91f935ee8/menu.js"><link rel="modulepreload" href="v/c91f935ee8/hud.js"><link rel="modulepreload" href="v/c91f935ee8/chat.js"><link rel="modulepreload" href="v/c91f935ee8/say.js"><link rel="modulepreload" href="v/c91f935ee8/mic.js"><link rel="modulepreload" href="v/c91f935ee8/ring.js"><link rel="modulepreload" href="v/c91f935ee8/day.js"><link rel="modulepreload" href="v/c91f935ee8/touch.js"><link rel="modulepreload" href="v/c91f935ee8/start.js"><link rel="modulepreload" href="v/c91f935ee8/tries.js"><link rel="modulepreload" href="v/c91f935ee8/again.js"><link rel="modulepreload" href="v/c91f935ee8/tier.js"><link rel="modulepreload" href="v/c91f935ee8/loader.js"></head>
 <body class="at-door">
 <canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
@@ -106,7 +106,7 @@
     <input id="file" type="file" accept="image/*" hidden><input id="camera" type="file" accept="image/*" capture="user" hidden>
     <div class="enter"><p id="formerr" class="err" role="alert"></p><button id="enter" class="go" type="submit">Enter campus</button><p class="ages">For ages 13 and up.</p><button id="cancel" class="plain" type="button" hidden>Cancel</button></div>
     <button id="have" class="plain" type="button">I already have a character</button>
-    <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year. <a id="licences" href="v/1c75bd80bc/licences.txt" target="_blank" rel="noopener">Licences</a></p>
+    <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year. <a id="licences" href="v/c91f935ee8/licences.txt" target="_blank" rel="noopener">Licences</a></p>
     <details id="chatprivacy" class="small"><summary>What happens to what you write and say</summary>
       <p>The campus, its chat and its voices are for ages 13 and up.</p>
       <p>What you write to everyone is seen by everyone on campus and kept for up to an hour, so that those who come in can read along. The hosting company’s backup of the database reaches back 30 days.</p>
@@ -134,10 +134,10 @@
   <p id="loadsay" role="status"></p><div class="bar" id="loadbar"><i></i></div>
   <dl id="keys"></dl>
 </section>
-<small id="credit">Unofficial recreation, not affiliated with Columbia University. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, NYC Open Data, New York State orthoimagery. <a href="v/1c75bd80bc/licences.txt" target="_blank" rel="noopener">Licences</a></small>
+<small id="credit">Unofficial recreation, not affiliated with Columbia University. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, NYC Open Data, New York State orthoimagery. <a href="v/c91f935ee8/licences.txt" target="_blank" rel="noopener">Licences</a></small>
 </div>
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><div id="askpick" role="radiogroup" hidden></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
 <noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
-<script type="module">import('./v/1c75bd80bc/gate.js');</script>
+<script type="module">import('./v/c91f935ee8/gate.js');</script>
 </body></html>
