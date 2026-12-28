@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Test this telephone</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1822"><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--ink:#f6f1e6;--dim:#b7c0c6;--blue:#b9d9eb;--deep:#0c1822;--line:rgba(185,217,235,.34)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--deep);color:var(--ink);font:400 18px/1.45 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+h1{font:500 38px/1.1 Georgia,serif;margin:0}p{margin:0}.dim{color:var(--dim);font-size:16px}
+button{font:inherit;font-size:20px;font-weight:600;min-height:58px;border:1px solid var(--blue);border-radius:3px;background:var(--blue);color:#0a1823;touch-action:manipulation}
+button.plain{background:none;color:var(--blue);border-color:var(--line);font-weight:400;font-size:17px;min-height:48px}
+.bar{height:6px;background:rgba(185,217,235,.2)}.bar i{display:block;height:100%;background:var(--blue);transform-origin:0 0;transform:scaleX(0)}
+#big{font-size:46px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:10px 16px;font-variant-numeric:tabular-nums}dt{color:var(--dim)}dd{margin:0;font-weight:600;text-align:right}
+pre{margin:0;padding:12px;background:#152733;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+</style></head><body><main>
+<h1 id="head">Test this telephone</h1><p id="words"></p>
+<div id="big" hidden></div><div class="bar" id="bar" hidden><i></i></div>
+<dl id="list" hidden></dl>
+<button id="go" type="button"></button><button id="again" class="plain" type="button" hidden>Test again</button>
+<pre id="text" hidden></pre><p class="dim" id="small"></p>
+</main>
+<script>
+// Test this telephone: how much memory a browser on a telephone gives to one page before it refuses, takes the graphics away or ends the page (docs/FAST_REAL_FACES.md, phones 1). One file that needs nothing else; it sends nothing and asks for nothing.
+// Three parts, each in a page freshly loaded, so that no part pays for what the one before has left behind:
+//   both   416 MB in the page, as the campus would hold, then the graphics card, 32 MB at a time. The number that matters, so it comes first
+//   card   the graphics card alone
+//   page   the page alone: one WebAssembly memory with the limits of the engine (64 MB to 2 GB) that grows 32 MB at a time
+// Every step is written into the browser's own store BEFORE it is taken. A page that is ended without a word finds the note when it is loaded again, and that is its result. A note that says "away" was left by somebody who went elsewhere: that part is done again.
+const MB = 1 << 20, STEP = 32, HEAP = 416, PARTS = ['both', 'card', 'page'], KEY = 'morningside.probe', ask = new URLSearchParams(location.search), local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const MOST = local && +ask.get('most') || 2048, MOSTPAGE = Math.min(MOST, 1536), WAIT = 110, HOLD = 3000, LONGEST = 45000;      // ?most=: only for trying the page itself on a computer
+const $ = i => document.getElementById(i), sleep = ms => new Promise(r => setTimeout(r, ms)), now = () => performance.now(), one = v => Math.round(v * 10) / 10;
+let state = null, kept = true; const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { kept = false; } };
+
+// ---- what kind of device: no name, no address, nothing that is not needed to read the numbers
+function kind() {
+  const u = navigator.userAgent, ios = /(?:iPhone|CPU) OS (\d+)[_.](\d+)/.exec(u), v = /Version\/([\d.]+)/.exec(u), pad = /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1, an = /Android (\d+)/.exec(u);
+  const b = /CriOS|Chrome\/(\d+)/.exec(u) && !/Edg|SamsungBrowser|OPR/.test(u) ? 'Chrome ' + (/(?:CriOS|Chrome)\/(\d+)/.exec(u)?.[1] || '') : /SamsungBrowser\/(\d+)/.test(u) ? 'Samsung ' + RegExp.$1 : /(?:Firefox|FxiOS)\/(\d+)/.test(u) ? 'Firefox ' + RegExp.$1 : /Edg\w*\/(\d+)/.test(u) ? 'Edge ' + RegExp.$1 : v ? 'Safari ' + v[1] : 'another browser';
+  return `${/iPhone/.test(u) ? 'iPhone' : pad ? 'iPad' : an ? (/Mobile/.test(u) ? 'Android telephone' : 'Android tablet') : 'computer'}${ios ? `, iOS ${ios[1]}.${ios[2]}` : an ? `, Android ${an[1]}` : ''}, ${b}`;
+}
+const beat = () => new Promise(done => { const t = []; const f = at => { t.push(at); t.length < 50 ? requestAnimationFrame(f) : done(one(t.slice(1).map((v, k) => v - t[k]).sort((a, b) => a - b)[24])); }; requestAnimationFrame(f); setTimeout(() => done(null), 4000); });      // ms from picture to picture; 33 on a telephone that saves its battery
+function card(gl) {
+  const e = gl.getExtension('WEBGL_debug_renderer_info'), can = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'EXT_float_blend', 'OES_texture_float_linear', 'WEBGL_compressed_texture_etc', 'WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_s3tc', 'EXT_texture_filter_anisotropic', 'WEBGL_multi_draw', 'KHR_parallel_shader_compile', 'EXT_disjoint_timer_query_webgl2', 'WEBGL_provoking_vertex', 'EXT_clip_control'], has = can.filter(n => gl.getExtension(n)), draws = {};
+  for (const [n, f, form, type] of [['RGBA16F', gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], ['R11G11B10F', gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT], ['RG16F', gl.RG16F, gl.RG, gl.HALF_FLOAT], ['R16F', gl.R16F, gl.RED, gl.HALF_FLOAT], ['R32F', gl.R32F, gl.RED, gl.FLOAT], ['RGBA32F', gl.RGBA32F, gl.RGBA, gl.FLOAT]]) {      // what can be drawn into, tried and not believed
+    const t = gl.createTexture(), b = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f, 16, 16, 0, form, type, null); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); draws[n] = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(b); gl.deleteTexture(t);
+  }
+  while (gl.getError());
+  return { gpu: String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 120), has: has.map(n => n.replace(/^(EXT|OES|WEBGL|KHR)_/, '').replace('compressed_texture_', '')), lacks: can.filter(n => !has.includes(n)).map(n => n.replace(/^(EXT|OES|WEBGL|KHR)_/, '').replace('compressed_texture_', '')), draws: Object.keys(draws).filter(k => draws[k]), not: Object.keys(draws).filter(k => !draws[k]), size: gl.getParameter(gl.MAX_TEXTURE_SIZE), layers: gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS), units: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS), uniforms: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS), block: gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE) };
+}
+
+// ---- taking memory. All of it is filled with noise, for a telephone presses what is even; each piece carries its number and is read back from the card with every step
+const noise = () => { const a = new Uint8Array(16 * MB), w = new Uint32Array(a.buffer); let x = 0x9e3779b9; for (let k = 0; k < w.length; k++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; w[k] = x; } return a; };
+function openCard() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 2; const gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return null; const g = { gl, lost: false, tex: [], buf: [] }; c.addEventListener('webglcontextlost', e => { e.preventDefault(); g.lost = true; });
+  const make = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(h); gl.attachShader(p, h); } gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); return p; }, V = c => `uniform float x,y;in vec4 a;out vec4 c;void main(){c=${c};gl_PointSize=1.;gl_Position=vec4((x+.5)/128.-1.,y,0,1);}`;
+  g.pt = make(V('vec4(0)'), 'uniform highp sampler2D t;in vec4 c;out vec4 o;void main(){o=texelFetch(t,ivec2(2047),0);}'); g.pb = make(V('a'), 'in vec4 c;out vec4 o;void main(){o=c;}'); return g;
+}
+function take(g, data) {      // 16 MB as a picture, 16 MB as corners of triangles
+  const { gl } = g, n = g.tex.length, L = data.length; data[L - 4] = n + 1; data[L - 3] = 255 - n; data[L - 2] = 77; data[L - 1] = 255;
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 2048, 2048); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 2048, 2048, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); g.tex.push(t); g.buf.push(b); return look(g);
+}
+function look(g) {      // '' or what is wrong
+  const { gl } = g, n = g.tex.length; let e = gl.getError(); if (g.lost || e === gl.CONTEXT_LOST_WEBGL || gl.isContextLost()) return 'the graphics were taken away'; if (e) return e === gl.OUT_OF_MEMORY ? 'the graphics card said: no more' : 'error ' + e;
+  gl.viewport(0, 0, 256, 2); gl.useProgram(g.pt); const at = (p, k, y) => { gl.uniform1f(gl.getUniformLocation(p, 'x'), k); gl.uniform1f(gl.getUniformLocation(p, 'y'), y); }; gl.disableVertexAttribArray(0); for (let k = 0; k < n; k++) { gl.bindTexture(gl.TEXTURE_2D, g.tex[k]); at(g.pt, k, -.5); gl.drawArrays(gl.POINTS, 0, 1); }
+  gl.useProgram(g.pb); gl.enableVertexAttribArray(0); for (let k = 0; k < n; k++) { gl.bindBuffer(gl.ARRAY_BUFFER, g.buf[k]); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_BYTE, true, 0, 16 * MB - 4); at(g.pb, k, .5); gl.drawArrays(gl.POINTS, 0, 1); }
+  const p = new Uint8Array(256 * 2 * 4); gl.readPixels(0, 0, 256, 2, gl.RGBA, gl.UNSIGNED_BYTE, p); e = gl.getError(); if (gl.isContextLost()) return 'the graphics were taken away'; if (e) return e === gl.OUT_OF_MEMORY ? 'the graphics card said: no more' : 'error ' + e;
+  for (let y = 0; y < 2; y++) for (let k = 0; k < n; k++) { const o = (y * 256 + k) * 4; if (p[o] !== k + 1 || p[o + 1] !== 255 - k || p[o + 2] !== 77) return y ? 'corners came back wrong' : 'pictures came back wrong'; } return '';
+}
+const openPage = () => new WebAssembly.Memory({ initial: 1024, maximum: 32768 });
+function grow(m, data) { const was = m.buffer.byteLength, t = now(); m.grow(STEP * MB / 65536); const ms = now() - t, a = new Uint8Array(m.buffer); a.set(data, was); a.set(data, was + 16 * MB); return ms; }
+
+// ---- one part
+let stop = false;
+async function part(name) {
+  const r = { page: 0, card: 0, why: '', ms: [], grow: [] }, t0 = now(), data = noise(), goal = name === 'page' ? MOSTPAGE : MOST; let g = null, m = null; state.on = { part: name, page: 0, card: 0, next: '', away: false }; save();
+  const step = async what => { Object.assign(state.on, { page: r.page, card: r.card, next: what }); save(); show(name, name === 'page' ? r.page : r.card, goal, name === 'both' && what === 'page' ? r.page / HEAP * .15 : null); await sleep(WAIT); return !stop; };
+  const more = async to => { while (r.page < to) { if (!await step('page')) return; if (!m) { m = openPage(); const a = new Uint8Array(m.buffer); for (let k = 0; k < 4; k++) a.set(data, k * 16 * MB); r.page = 64; } else { r.grow.push(one(grow(m, data))); r.page += STEP; } } };
+  try {
+    if (name !== 'card') await more(name === 'page' ? MOSTPAGE : HEAP);
+    if (!stop && name !== 'page') { g = openCard(); if (!g) r.why = 'no WebGL 2'; else { state.info ||= card(g.gl); while (r.card < MOST && now() - t0 < LONGEST) { if (!await step('card')) break; const t = now(), bad = take(g, data); r.ms.push(Math.round(now() - t)); if (bad) { r.why = bad; break; } r.card += STEP; } } }
+  } catch (e) { r.why = e instanceof RangeError ? 'the browser said: no more' : String(e.message || e).slice(0, 100); }
+  if (stop) return null; if (!r.why) { await step('hold'); await sleep(HOLD); if (stop) return null; r.why = g && look(g) || (now() - t0 >= LONGEST ? 'time was up' : 'all of it held'); } window.held = [m, g]; return r;      // held: nothing may be cleared away before its time
+}
+
+// ---- the page
+const NAME = { both: 'Campus and graphics together', card: 'Graphics alone', page: 'Page alone' }, gb = v => v >= 1000 ? `${(v / 1024).toFixed(1)} GB` : `${v} MB`, sum = (p, r) => p === 'page' ? r.page : p === 'card' ? r.card : r.page + r.card, whole = r => /held|time/.test(r.why);
+function show(name, mb, most, f) { const k = PARTS.indexOf(name); $('big').textContent = `${mb} MB`; $('bar').firstElementChild.style.transform = `scaleX(${(k + (f ?? (name === 'both' ? .15 + .85 * mb / most : mb / most))) / 3})`; $('words').textContent = `Part ${k + 1} of 3. Please keep this page in front.`; }
+function screenOf(o) { $('head').textContent = o.head; $('words').textContent = o.words || ''; $('small').textContent = o.small || ''; $('go').hidden = !o.go; if (o.go) { $('go').textContent = o.go; $('go').onclick = o.act; } $('big').hidden = $('bar').hidden = !o.busy; $('list').hidden = $('text').hidden = $('again').hidden = !o.done; }
+function asText() {
+  const i = state.info || {}, q = v => v?.length ? v.slice().sort((a, b) => a - b) : [], mid = v => q(v)[v.length >> 1]; const L = ['Morningside telephone test, form 1', state.kind, `screen ${state.screen}, a picture every ${state.beat ?? '?'} ms, ${state.cores ?? '?'} cores${state.ram ? `, says ${state.ram} GB` : ''}`, `graphics ${i.gpu ?? 'unknown'}`];
+  for (const p of PARTS) { const r = state.parts[p]; if (!r) { L.push(`${p}: not done`); continue; } L.push(`${p}: page ${r.page} MB, card ${r.card} MB; ${r.why}${r.ms?.length ? `; step ${mid(r.ms)} ms, longest ${q(r.ms).pop()}` : ''}`); if (r.grow?.length) L.push(`  growing, ms: ${r.grow.join(' ')}`); }
+  if (i.gpu) L.push(`has ${i.has.join(', ')}`, `lacks ${i.lacks.join(', ') || 'nothing'}`, `draws into ${i.draws.join(', ')}${i.not.length ? `; not into ${i.not.join(', ')}` : ''}`, `limits ${i.size} wide, ${i.layers} layers, ${i.units} pictures, ${i.uniforms} uniforms, ${i.block} block`); return L.join('\n');
+}
+function finish() {
+  state.on = null; state.run = false; save(); const all = PARTS.every(p => state.parts[p]); screenOf({ head: 'Done, thank you', words: 'Copy the result and send it to whoever gave you this page. Please add which telephone it is.', go: 'Copy the result', act: copy, done: true, small: 'Nothing has been sent. The result holds only what you can read here.' }); $('go').dataset.done = all;
+  $('list').replaceChildren(...PARTS.flatMap(p => { const r = state.parts[p]; if (!r) return []; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = NAME[p]; b.textContent = (whole(r) ? 'over ' : '') + gb(sum(p, r)); return [a, b]; })); $('text').textContent = asText();
+}
+async function copy() { const t = $('text').textContent; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { const s = getSelection(), r = document.createRange(); r.selectNodeContents($('text')); s.removeAllRanges(); s.addRange(r); try { ok = document.execCommand('copy'); } catch { /* then by hand: it is marked */ } } $('go').textContent = ok ? 'Copied' : 'Hold the text below to copy it'; setTimeout(() => $('go').textContent = 'Copy the result', 2500); }
+const nextPart = () => PARTS.find(p => !state.parts[p]);
+async function begin(first) {
+  if (first) state = { parts: {}, kind: kind(), screen: `${screen.width} x ${screen.height} at ${one(devicePixelRatio)}`, cores: navigator.hardwareConcurrency, ram: navigator.deviceMemory }; state.run = true; save(); if (!kept) { screenOf({ head: 'Not in a private window', words: 'The test has to remember how far it came. Please open this page in an ordinary window.' }); return; }
+  screenOf({ head: 'Testing', busy: true, small: 'If the page reloads or closes, that is part of the test: open it again and it goes on.' }); show(nextPart(), 0, MOST, 0); try { window.awake = await navigator.wakeLock?.request('screen'); } catch { /* then the screen may go dark after a while */ }
+  if (first) state.beat = await beat(); const p = nextPart(), r = await part(p); if (!r) return; state.parts[p] = r; state.on = null; save(); if (!nextPart()) return finish(); state.turn = true; save(); leaving = true; location.reload();
+}
+let leaving = false; const away = () => { if (state?.on && !leaving) { stop = true; state.on.away = true; save(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else if (stop) location.reload(); }); addEventListener('pagehide', away); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+$('again').onclick = () => { localStorage.removeItem(KEY); leaving = true; location.reload(); };
+
+state = read(); const ended = state?.on;
+if (ended && !ended.away) { state.parts[ended.part] = { page: ended.page, card: ended.card, why: `the page was ended ${ended.next === 'hold' ? 'while it held this' : `at the next 32 MB (${ended.next})`}`, ms: [], grow: [] }; state.on = null; save(); }
+if (!state) screenOf({ head: 'Test this telephone', words: 'How much of the campus can this telephone hold? One button, about one minute.', go: 'Start the test', act: () => begin(true), small: 'Please close other apps first. The page may reload or close by itself: that is part of the test. Nothing is sent, nothing on your telephone is changed.' });
+else if (!nextPart()) finish();
+else if (state.turn && !ended) { state.turn = false; save(); begin(false); }      // the page has loaded itself again between two parts
+else { state.turn = false; save(); const k = PARTS.indexOf(nextPart()) + 1; screenOf(ended && !ended.away ? { head: 'Good, that was the limit', words: `The telephone ended the page. That is what we wanted to know. Part ${k} of 3 is next.`, go: 'Go on', act: () => begin(false) } : { head: 'The test was interrupted', words: `The page has to stay in front. Part ${k} of 3 begins again.`, go: 'Go on', act: () => begin(false) }); }
+</script></body></html>
