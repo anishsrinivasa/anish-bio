@@ -507,6 +507,22 @@
     .exp-card:hover { background: #F0F4F7; }
     .exp-card:hover .exp-card-logo { border-color: #4478c8; }
 
+    /* Award banner — sits inside the thumbnail without covering the view link. */
+    .exp-award-ribbon {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      box-sizing: border-box;
+      padding: 4px 2px;
+      background: linear-gradient(#fff1a6, #e4ac36);
+      border-top: 1px solid #926616;
+      box-shadow: 0 -1px 3px rgba(0,0,0,0.18);
+      color: #4b3000;
+      font: bold 10px/1.2 Arial, sans-serif;
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
     /* Thumbnail images fill the logo box */
     .exp-card-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
@@ -723,7 +739,7 @@
                  data-role="Researcher"
                  data-timeline="September 2026 — Present"
                  data-desc="&lt;a href=&quot;https://sparai.org/projects/f26/recI17glBpMTAGiae/&quot; target=&quot;_blank&quot;&gt;Does reward seeking generalize better than instruction following?&lt;/a&gt; I'm working on investigating whether reward seeking generalizes better than instruction following with Anders Woodruff and Sebastian Prasanna (Redwood Research).">
-              <div class="exp-card-logo"><img src="assets/sparthumbnail.png" alt="SPAR Research"><a class="exp-view-link" href="https://sparai.org/projects/f26/recI17glBpMTAGiae/" target="_blank" rel="noopener">[ view ]</a></div>
+              <div class="exp-card-logo"><img src="assets/sparthumbnail.png" alt="SPAR Research"><span class="exp-award-ribbon">★ 1st Place</span><a class="exp-view-link" href="https://sparai.org/projects/f26/recI17glBpMTAGiae/" target="_blank" rel="noopener">[ view ]</a></div>
               <div class="exp-org">SPAR Research</div>
               <div class="exp-role">Researcher</div>
               <div class="exp-duration">September 2026 — Present</div>
