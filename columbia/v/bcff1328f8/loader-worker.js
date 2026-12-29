@@ -1,0 +1,44 @@
+// Beside the page's own thread: unpacks what was downloaded and turns pictures into pixels, so that the page stays alive meanwhile (loader.js).
+// What has been used is given back at once: a collector of garbage wakes up late, in a helper that has nothing more to do hardly ever, and a page on a telephone is ended for what lies about
+function done(b) { try { (b.buffer || b).transfer(0); } catch {} }
+async function inflate(bytes) {
+  const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function pixels(bytes) {
+  const im = await createImageBitmap(new Blob([bytes]), {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
+  const c = new OffscreenCanvas(im.width, im.height), g = c.getContext('2d', {willReadFrequently: true});
+  g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, im.width, im.height); im.close(); c.width = c.height = 1; return d;
+}
+// "PXLS", width, height, then four bytes a pixel: what stb.cpp takes for a picture that is unpacked already
+function pack(d) {
+  const o = new Uint8Array(12 + d.data.length), v = new DataView(o.buffer);
+  o.set([80, 88, 76, 83]); v.setInt32(4, d.width, true); v.setInt32(8, d.height, true); o.set(d.data, 12); done(d.data); return o;
+}
+// Pictures become the layers that the card reads, and the sheets of fine grain are made, here and not in the page's thread: src/press_module.cpp, the same text as in the engine. `how`: [colours 0, slopes 1, leaves 2; relief comes back as roughness; size; DXT or ETC2 and not plain; ETC2]
+let P = null; const room = (k, d) => { const at = P.press_room(k, d.length) >>> 0; new Uint8Array(P.memory.buffer).set(d, at); }, layer = k => { const at = P.press_out(k) >>> 0; return new Uint8Array(P.memory.buffer).slice(at, at + P.press_bytes(k)); };
+function press(d, high, [kind, gloss, size, bc, etc]) {
+  if (d.width !== d.height) return pack(d); const w = d.width, h = high && high.width === w && high.height === w ? 1 : 0; room(0, d.data); done(d.data); if (h) room(1, high.data); if (high) done(high.data);
+  P.press_layer(w, h, size, bc, etc, kind, gloss); const o = layer(0); P.press_done(); return o;
+}
+onmessage = async e => {
+  if (e.data.press) { const none = () => 0, env = {}; for (const {module, name} of WebAssembly.Module.imports(e.data.press)) (env[module] ||= {})[name] = none; P = new WebAssembly.Instance(e.data.press, env).exports; P._initialize?.(); return; }
+  const {id, kind, bytes, more, high, how} = e.data; let out, slopes, error;
+  try {
+    if (kind === 1) out = await inflate(bytes);
+    else if (kind === 5) {      // in several parts, each packed for itself
+      const all = []; for (const b of bytes) { all.push(await inflate(b)); done(b); } out = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; done(a); }
+    }
+    else if (kind === 9) { P.press_grain(bytes[0], how[2], how[3], how[4]); out = layer(0); slopes = layer(1); P.press_done(); }
+    else if (kind === 2) { const [d, h] = await Promise.all([pixels(bytes), high && pixels(high)]); out = how ? press(d, h, how) : pack(d); }
+    else if (kind === 4) {      // colours in one picture, how opaque they are in a second: a canvas would spoil the colours of clear pixels
+      const [a, b] = await Promise.all([pixels(bytes), pixels(more)]);
+      for (let k = 3; k < a.data.length; k += 4) a.data[k] = b.data[k - 3];
+      done(b.data);
+      out = how ? press(a, null, how) : pack(a);
+    } else out = bytes;
+  } catch (x) { error = String(x && x.message || x); }
+  if (kind === 5) return postMessage({id, out, error}, out ? [out.buffer] : []);
+  if (out !== bytes) try { bytes.buffer.transfer?.(0); more?.buffer.transfer?.(0); high?.buffer.transfer?.(0); } catch { /* an older browser gives it back later */ }
+  postMessage({id, out, slopes, error}, [out, slopes].filter(Boolean).map(o => o.buffer)); if (out !== bytes) done(bytes); if (more) done(more); if (high) done(high);
+};
